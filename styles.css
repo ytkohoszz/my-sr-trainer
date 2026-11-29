@@ -1088,8 +1088,44 @@ body.is-tablet .my-sr-modal button.my-sr-flip-btn {
     padding: 12px;
   }
 
-  .my-sr-modal .my-sr-flashcard-top {
-    gap: 8px;
+  .my-sr-modal .my-sr-flashcard:not(.is-done-card) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto auto auto 1fr auto;
+    grid-template-areas:
+      "counters counters"
+      "progress progress"
+      "meta meta"
+      "edit edit"
+      "center tools"
+      "panel panel";
+    column-gap: 8px;
+    row-gap: 0;
+  }
+
+  .my-sr-modal .my-sr-flashcard:not(.is-done-card) .my-sr-flashcard-top,
+  .my-sr-modal .my-sr-flashcard:not(.is-done-card) .my-sr-meta-row {
+    display: contents;
+  }
+
+  .my-sr-modal .my-sr-flashcard:not(.is-done-card) .my-sr-counter-row {
+    grid-area: counters;
+    margin-bottom: 8px;
+  }
+
+  .my-sr-modal .my-sr-flashcard:not(.is-done-card) .my-sr-progress-track {
+    grid-area: progress;
+    margin-bottom: 8px;
+  }
+
+  .my-sr-modal .my-sr-flashcard:not(.is-done-card) .my-sr-edit-box {
+    grid-area: edit;
+    margin-bottom: 10px;
+  }
+
+  .my-sr-modal .my-sr-flashcard:not(.is-done-card) .my-sr-examples-panel {
+    grid-area: panel;
+    margin-top: 10px;
   }
 
   .my-sr-modal .my-sr-counter-rect {
@@ -1115,27 +1151,24 @@ body.is-tablet .my-sr-modal button.my-sr-flip-btn {
     line-height: 1.15;
   }
 
-  .my-sr-modal .my-sr-meta-row {
-    display: flex;
-    flex-wrap: nowrap;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 6px;
-  }
-
   .my-sr-modal .my-sr-meta-left {
-    flex: 1 1 0;
+    grid-area: meta;
+    flex: none;
+    width: 100%;
     min-width: 0;
-    min-height: 36px;
-    align-content: center;
-    gap: 4px;
+    gap: 5px;
+    margin-bottom: 8px;
   }
 
   .my-sr-modal .my-sr-meta-right {
-    flex: 0 0 auto;
-    margin-left: auto;
+    grid-area: tools;
+    align-self: end;
+    flex-direction: column;
     flex-wrap: nowrap;
-    gap: 4px;
+    justify-content: flex-end;
+    margin-left: 0;
+    gap: 6px;
+    padding-bottom: 2px;
   }
 
   .my-sr-modal .my-sr-meta-left .my-sr-pill {
@@ -1145,12 +1178,13 @@ body.is-tablet .my-sr-modal button.my-sr-flip-btn {
   body.is-mobile .my-sr-modal button.my-sr-card-tool-btn,
   body.is-tablet .my-sr-modal button.my-sr-card-tool-btn,
   .my-sr-modal button.my-sr-card-tool-btn {
-    width: 36px;
-    height: 36px;
-    min-width: 36px;
-    min-height: 36px;
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+    min-height: 38px;
     padding: 0;
-    font-size: 15px;
+    border-radius: 999px;
+    font-size: 16px;
   }
 
   .my-sr-modal .my-sr-card-tool-btn .my-sr-btn-label {
@@ -1158,22 +1192,26 @@ body.is-tablet .my-sr-modal button.my-sr-flip-btn {
   }
 
   .my-sr-modal .my-sr-center {
-    min-height: 160px;
-    padding: 18px 4px;
+    grid-area: center;
+    align-self: stretch;
+    min-width: 0;
+    min-height: 0;
+    padding: 12px 4px;
     gap: 12px;
+    overflow-x: hidden;
   }
 
   .my-sr-modal .has-examples .my-sr-center {
-    min-height: 120px;
-    padding-block: 12px;
+    min-height: 0;
+    padding-block: 10px;
   }
 
   .my-sr-modal .my-sr-prompt-text {
-    font-size: 36px;
+    font-size: clamp(26px, 8vw, 34px);
   }
 
   .my-sr-modal .my-sr-answer-text {
-    font-size: 29px;
+    font-size: clamp(22px, 6.8vw, 27px);
   }
 
   .my-sr-modal .my-sr-grade-title {
