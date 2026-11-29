@@ -19,12 +19,20 @@
   overflow: hidden;
 }
 
-.modal-container.my-sr-overlay > .modal-header,
-.modal.my-sr-modal-container > .modal-header,
-.modal.my-sr-modal-container > .modal-title,
-.modal.my-sr-modal-container > .modal-close-button,
-.modal.my-sr-modal-container .modal-close-button {
+body.is-phone.is-mobile .modal-container.my-sr-overlay .modal-header,
+body.is-phone.is-mobile .modal-container.my-sr-overlay .modal-title,
+body.is-phone.is-mobile .modal-container.my-sr-overlay .modal-close-button,
+body.is-mobile .modal-container.my-sr-overlay .modal-header,
+body.is-mobile .modal-container.my-sr-overlay .modal-title,
+body.is-mobile .modal-container.my-sr-overlay .modal-close-button,
+.modal-container.my-sr-overlay .modal-header,
+.modal-container.my-sr-overlay .modal-title,
+.modal-container.my-sr-overlay .modal-close-button {
   display: none !important;
+  height: 0 !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
 }
 
 .modal.my-sr-modal-container .modal-content.my-sr-modal {
@@ -985,6 +993,7 @@ body.is-tablet .my-sr-modal button.my-sr-flip-btn {
 }
 
 @media (max-width: 640px) {
+  body.is-phone.is-mobile .modal-container.my-sr-overlay,
   body.is-phone .modal-container.my-sr-overlay,
   body.is-mobile .modal-container.my-sr-overlay,
   .modal-container.my-sr-overlay {
@@ -1001,6 +1010,7 @@ body.is-tablet .my-sr-modal button.my-sr-flip-btn {
     justify-content: stretch !important;
   }
 
+  body.is-phone.is-mobile .modal-container.my-sr-overlay .modal.my-sr-modal-container,
   body.is-phone .modal.my-sr-modal-container,
   body.is-mobile .modal.my-sr-modal-container,
   .modal.my-sr-modal-container {
@@ -1017,16 +1027,23 @@ body.is-tablet .my-sr-modal button.my-sr-flip-btn {
     margin: 0 !important;
     border: 0 !important;
     border-radius: 0 !important;
-    padding: calc(max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px), 48px) + 6px)
+    padding: calc(max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px), 12px) + 4px)
       calc(max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px)) + 12px)
       calc(max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px)) + 10px)
       calc(max(env(safe-area-inset-left, 0px), var(--safe-area-inset-left, 0px)) + 12px) !important;
   }
 
-  .modal.my-sr-modal-container::before {
+  body.is-phone.is-mobile .modal-container.my-sr-overlay .modal.my-sr-modal-container::before,
+  body.is-phone.is-mobile .modal-container.my-sr-overlay .modal.my-sr-modal-container::after,
+  body.is-mobile .modal.my-sr-modal-container::before,
+  body.is-mobile .modal.my-sr-modal-container::after,
+  .modal.my-sr-modal-container::before,
+  .modal.my-sr-modal-container::after {
     display: none !important;
+    content: none !important;
   }
 
+  body.is-phone.is-mobile .modal-container.my-sr-overlay .modal.my-sr-modal-container .modal-content.my-sr-modal,
   body.is-phone .modal.my-sr-modal-container .modal-content.my-sr-modal,
   body.is-mobile .modal.my-sr-modal-container .modal-content.my-sr-modal,
   .modal.my-sr-modal-container .modal-content.my-sr-modal {
@@ -1100,32 +1117,40 @@ body.is-tablet .my-sr-modal button.my-sr-flip-btn {
 
   .my-sr-modal .my-sr-meta-row {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
+    flex-wrap: nowrap;
+    align-items: flex-start;
     justify-content: space-between;
-    gap: 6px 8px;
+    gap: 6px;
   }
 
   .my-sr-modal .my-sr-meta-left {
-    flex: 1 1 140px;
-    gap: 5px;
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 36px;
+    align-content: center;
+    gap: 4px;
   }
 
   .my-sr-modal .my-sr-meta-right {
+    flex: 0 0 auto;
     margin-left: auto;
     flex-wrap: nowrap;
-    gap: 5px;
+    gap: 4px;
   }
 
   .my-sr-modal .my-sr-meta-left .my-sr-pill {
     padding: 5px 9px;
   }
 
+  body.is-mobile .my-sr-modal button.my-sr-card-tool-btn,
+  body.is-tablet .my-sr-modal button.my-sr-card-tool-btn,
   .my-sr-modal button.my-sr-card-tool-btn {
-    width: 40px;
-    height: 40px;
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    min-height: 36px;
     padding: 0;
-    font-size: 16px;
+    font-size: 15px;
   }
 
   .my-sr-modal .my-sr-card-tool-btn .my-sr-btn-label {

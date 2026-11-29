@@ -153,6 +153,19 @@ queue: TrainerQueueItem[] = [];
     this.containerEl.addClass("my-sr-overlay");
     this.contentEl.addClass("my-sr-modal");
 
+    // Гарантированно скрываем пустую шапку и нативный крестик,
+    // которые мобильная тема может возвращать поверх CSS плагина
+    const chromeEls = this.containerEl.querySelectorAll<HTMLElement>(
+      ".modal-header, .modal-title, .modal-close-button"
+    );
+    chromeEls.forEach((el) => {
+      el.style.setProperty("display", "none", "important");
+      el.style.setProperty("height", "0", "important");
+      el.style.setProperty("min-height", "0", "important");
+      el.style.setProperty("margin", "0", "important");
+      el.style.setProperty("padding", "0", "important");
+    });
+
     this.keyHandler = (e: KeyboardEvent) => this.handleKeyDown(e);
     window.addEventListener("keydown", this.keyHandler);
 
