@@ -308,30 +308,54 @@ body.is-mobile .modal-container.my-sr-overlay .modal-close-button,
   transition: width 220ms var(--vl-ease-out, cubic-bezier(0.3, 0.75, 0, 1));
 }
 
-/* Мета-строка и пилюли */
-.my-sr-modal .my-sr-meta-row,
-.my-sr-modal .my-sr-meta-left,
-.my-sr-modal .my-sr-meta-right {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
+/* Мета-строка и пилюли (счётчики -> статусы на всю ширину -> полоска -> кнопки по центру) */
+.my-sr-modal .my-sr-flashcard-top > .my-sr-counter-row {
+  order: 1;
 }
 
 .my-sr-modal .my-sr-meta-row {
-  justify-content: space-between;
+  display: contents;
+}
+
+.my-sr-modal .my-sr-meta-left {
+  order: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+}
+
+.my-sr-modal .my-sr-flashcard-top > .my-sr-progress-track {
+  order: 3;
 }
 
 .my-sr-modal .my-sr-meta-right {
-  margin-left: auto;
+  order: 4;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  margin-left: 0;
+}
+
+.my-sr-modal button.my-sr-card-tool-btn {
+  min-height: 36px;
+  padding-inline: 13px;
 }
 
 .my-sr-modal .my-sr-pill {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  flex: 1 1 auto;
   max-width: 100%;
   min-width: 0;
+  min-height: 28px;
   padding: 5px 10px;
   border: none;
   border-radius: var(--pill-radius, var(--radius-l, 18px));
@@ -342,6 +366,7 @@ body.is-mobile .modal-container.my-sr-overlay .modal-close-button,
   font-size: 12px;
   font-weight: var(--font-semi-medium, 500);
   line-height: 1.3;
+  text-align: center;
   text-box-trim: trim-both;
   text-box-edge: cap alphabetic;
   white-space: normal;
@@ -1088,44 +1113,8 @@ body.is-tablet .my-sr-modal button.my-sr-flip-btn {
     padding: 12px;
   }
 
-  .my-sr-modal .my-sr-flashcard:not(.is-done-card) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: auto auto auto auto 1fr auto;
-    grid-template-areas:
-      "counters counters"
-      "progress progress"
-      "meta meta"
-      "edit edit"
-      "center tools"
-      "panel panel";
-    column-gap: 8px;
-    row-gap: 0;
-  }
-
-  .my-sr-modal .my-sr-flashcard:not(.is-done-card) .my-sr-flashcard-top,
-  .my-sr-modal .my-sr-flashcard:not(.is-done-card) .my-sr-meta-row {
-    display: contents;
-  }
-
-  .my-sr-modal .my-sr-flashcard:not(.is-done-card) .my-sr-counter-row {
-    grid-area: counters;
-    margin-bottom: 8px;
-  }
-
-  .my-sr-modal .my-sr-flashcard:not(.is-done-card) .my-sr-progress-track {
-    grid-area: progress;
-    margin-bottom: 8px;
-  }
-
-  .my-sr-modal .my-sr-flashcard:not(.is-done-card) .my-sr-edit-box {
-    grid-area: edit;
-    margin-bottom: 10px;
-  }
-
-  .my-sr-modal .my-sr-flashcard:not(.is-done-card) .my-sr-examples-panel {
-    grid-area: panel;
-    margin-top: 10px;
+  .my-sr-modal .my-sr-flashcard-top {
+    gap: 8px;
   }
 
   .my-sr-modal .my-sr-counter-rect {
@@ -1152,23 +1141,14 @@ body.is-tablet .my-sr-modal button.my-sr-flip-btn {
   }
 
   .my-sr-modal .my-sr-meta-left {
-    grid-area: meta;
-    flex: none;
-    width: 100%;
-    min-width: 0;
-    gap: 5px;
-    margin-bottom: 8px;
+    gap: 6px;
   }
 
   .my-sr-modal .my-sr-meta-right {
-    grid-area: tools;
-    align-self: end;
-    flex-direction: column;
     flex-wrap: nowrap;
-    justify-content: flex-end;
-    margin-left: 0;
-    gap: 6px;
-    padding-bottom: 2px;
+    justify-content: center;
+    gap: clamp(8px, 3.5vw, 14px);
+    padding-top: 2px;
   }
 
   .my-sr-modal .my-sr-meta-left .my-sr-pill {
@@ -1178,13 +1158,17 @@ body.is-tablet .my-sr-modal button.my-sr-flip-btn {
   body.is-mobile .my-sr-modal button.my-sr-card-tool-btn,
   body.is-tablet .my-sr-modal button.my-sr-card-tool-btn,
   .my-sr-modal button.my-sr-card-tool-btn {
-    width: 38px;
-    height: 38px;
-    min-width: 38px;
-    min-height: 38px;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
     padding: 0;
     border-radius: 999px;
-    font-size: 16px;
+    font-size: 18px;
+  }
+
+  .my-sr-modal .my-sr-card-tool-btn .my-sr-ipa-icon {
+    font-size: 14px;
   }
 
   .my-sr-modal .my-sr-card-tool-btn .my-sr-btn-label {
@@ -1192,26 +1176,22 @@ body.is-tablet .my-sr-modal button.my-sr-flip-btn {
   }
 
   .my-sr-modal .my-sr-center {
-    grid-area: center;
-    align-self: stretch;
-    min-width: 0;
-    min-height: 0;
-    padding: 12px 4px;
+    min-height: 160px;
+    padding: 18px 4px;
     gap: 12px;
-    overflow-x: hidden;
   }
 
   .my-sr-modal .has-examples .my-sr-center {
-    min-height: 0;
-    padding-block: 10px;
+    min-height: 120px;
+    padding-block: 12px;
   }
 
   .my-sr-modal .my-sr-prompt-text {
-    font-size: clamp(26px, 8vw, 34px);
+    font-size: 36px;
   }
 
   .my-sr-modal .my-sr-answer-text {
-    font-size: clamp(22px, 6.8vw, 27px);
+    font-size: 29px;
   }
 
   .my-sr-modal .my-sr-grade-title {
