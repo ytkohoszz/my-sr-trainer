@@ -7,6 +7,7 @@ import {
   TrainerScope,
 } from "./types";
 import { SrTrainerModal } from "./modal";
+import { FsrsStore } from "./fsrs";
 
 function migrateSettings(raw: unknown): SrTrainerSettings {
   const source =
@@ -121,6 +122,38 @@ class SrTrainerSettingTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
+      .setName("Целевое запоминание FSRS (Английский)")
+      .setDesc(
+        "Вероятность вспомнить слово к моменту показа. Выше — чаще повторения (рекомендуется 88–90%)"
+      )
+      .addSlider((slider) =>
+        slider
+          .setLimits(80, 97, 1)
+          .setValue(Math.round(this.plugin.settings.englishDesiredRetention * 100))
+          .setDynamicTooltip()
+          .onChange((val) => {
+            this.plugin.settings.englishDesiredRetention = val / 100;
+            this.plugin.requestSaveSettings();
+          })
+      );
+
+    new Setting(containerEl)
+      .setName("Целевое запоминание FSRS (Учёба)")
+      .setDesc(
+        "Для экзаменов и плотного материала обычно ставят 90–94%"
+      )
+      .addSlider((slider) =>
+        slider
+          .setLimits(80, 97, 1)
+          .setValue(Math.round(this.plugin.settings.studyDesiredRetention * 100))
+          .setDynamicTooltip()
+          .onChange((val) => {
+            this.plugin.settings.studyDesiredRetention = val / 100;
+            this.plugin.requestSaveSettings();
+          })
+      );
+
+    new Setting(containerEl)
       .setName("Перемешивать очередь карточек")
       .setDesc("Случайный порядок внутри повторений и новых слов")
       .addToggle((toggle) =>
@@ -178,10 +211,13 @@ class SrTrainerSettingTab extends PluginSettingTab {
 
 export default class MySrTrainerPlugin extends Plugin {
   settings!: SrTrainerSettings;
+  fsrsStore!: FsrsStore;
   private saveTimer: number | null = null;
 
   async onload() {
     this.settings = migrateSettings(await this.loadData());
+    this.fsrsStore = new FsrsStore(this.app);
+    await this.fsrsStore.reload();
     this.addSettingTab(new SrTrainerSettingTab(this.app, this));
 
     // Кнопка на левой панели (и в мобильном меню)
@@ -236,5 +272,6 @@ export default class MySrTrainerPlugin extends Plugin {
       window.clearTimeout(this.saveTimer);
       this.saveTimer = null;
     }
+    void this.fsrsStore?.flush();
   }
 }

@@ -17,7 +17,6 @@ import {
 } from "./types";
 import {
   addEnglishReviewSecondsToDiary,
-  computeGradeOptions,
   getTodayISO,
   loadBooksRegistry,
   loadEnglishWordsData,
@@ -27,6 +26,12 @@ import {
   syncEnglishReviewedCountToDiary,
   updateCardLineOnDisk,
 } from "./parser";
+import {
+  computeFsrsGradeOptions,
+  isCardHardFsrs,
+  makeFsrsCardKey,
+  resolveFsrsState,
+} from "./fsrs";
 import {
   ExampleSentenceItem,
   SynonymsResult,
@@ -79,7 +84,9 @@ export class SrTrainerModal extends Modal {
   savedTodayCount = 0;
 
 queue: TrainerQueueItem[] = [];
+  relearningQueue: TrainerQueueItem[] = [];
   currentItem: TrainerQueueItem | null = null;
+  private readonly RELEARN_DELAY_MS = 180_000;
   isFlipped = false;
   inlineEditOpen = false;
   examplesKey = "";
@@ -221,6 +228,7 @@ queue: TrainerQueueItem[] = [];
       if (document.hidden) {
         this.pauseEnglishTimer();
         this.flushEnglishTimeToDiary(false);
+        void this.plugin.fsrsStore.flush();
       } else {
         this.resumeEnglishTimer();
       }
@@ -288,6 +296,7 @@ queue: TrainerQueueItem[] = [];
   onClose() {
     this.pauseEnglishTimer();
     this.flushEnglishTimeToDiary(true);
+    void this.plugin.fsrsStore.flush();
     if (this.visibilityHandler) {
       document.removeEventListener("visibilitychange", this.visibilityHandler);
       this.visibilityHandler = null;
@@ -325,6 +334,7 @@ queue: TrainerQueueItem[] = [];
     const [engRes, studyRes] = await Promise.all([
       loadEnglishWordsData(this.app, s, todayISO),
       loadStudyDecksData(this.app, s, todayISO),
+      this.plugin.fsrsStore.reload(),
     ]);
 
     this.englishData = engRes;
@@ -457,12 +467,111 @@ this.rebuildQueue();
     }
   }
 
+  private getCardFsrsKey(card: SrCard, dirIndex: number): string {
+    return makeFsrsCardKey(card.deckPath, card.question, dirIndex);
+  }
+
+  private getDesiredRetention(): number {
+    return this.trainerScope === "english"
+      ? this.plugin.settings.englishDesiredRetention
+      : this.plugin.settings.studyDesiredRetention;
+  }
+
+  private buildGradeOptionsForCard(
+    card: SrCard,
+    dir: CardDirectionState,
+    todayISO: string,
+    isRelearningInSession: boolean
+  ) {
+    const key = this.getCardFsrsKey(card, dir.dirIndex);
+    const stored = this.plugin.fsrsStore.get(key);
+    return computeFsrsGradeOptions(
+      dir,
+      stored,
+      todayISO,
+      this.getDesiredRetention(),
+      this.plugin.settings.maxIntervalDays,
+      isRelearningInSession,
+      `${card.uidKey}:${dir.dirIndex}:${todayISO}`
+    );
+  }
+
+  private orderDueItemsByStability(
+    items: TrainerQueueItem[],
+    pool: SrCard[],
+    shuffle: boolean
+  ): TrainerQueueItem[] {
+    const cardMap = new Map<string, SrCard>();
+    for (const c of pool) {
+      cardMap.set(`${c.deckPath}:${c.lineIndex}`, c);
+    }
+
+    const relearnBucket: TrainerQueueItem[] = [];
+    const fragileBucket: TrainerQueueItem[] = [];
+    const learningBucket: TrainerQueueItem[] = [];
+    const matureBucket: TrainerQueueItem[] = [];
+
+    for (const item of items) {
+      const card = cardMap.get(`${item.deckPath}:${item.lineIndex}`);
+      const dir = card?.directions[item.dirIndex];
+      const st =
+        card && dir
+          ? resolveFsrsState(
+              dir,
+              this.plugin.fsrsStore.get(this.getCardFsrsKey(card, dir.dirIndex))
+            )
+          : null;
+
+      if (st?.rl === 1) {
+        item.isRelearning = true;
+        relearnBucket.push(item);
+      } else if (!st || st.s < 7) {
+        fragileBucket.push(item);
+      } else if (st.s < MATURE_DAYS) {
+        learningBucket.push(item);
+      } else {
+        matureBucket.push(item);
+      }
+    }
+
+    if (shuffle) {
+      this.shuffleInPlace(relearnBucket);
+      this.shuffleInPlace(fragileBucket);
+      this.shuffleInPlace(learningBucket);
+      this.shuffleInPlace(matureBucket);
+    }
+
+    return [
+      ...relearnBucket,
+      ...fragileBucket,
+      ...learningBucket,
+      ...matureBucket,
+    ];
+  }
+
+  private popNextQueueItem(): TrainerQueueItem | null {
+    const now = Date.now();
+    for (let i = 0; i < this.relearningQueue.length; i++) {
+      const item = this.relearningQueue[i];
+      if (item && (item.dueAtMs ?? 0) <= now) {
+        this.relearningQueue.splice(i, 1);
+        return item;
+      }
+    }
+
+    const nextMain = this.queue.shift();
+    if (nextMain) return nextMain;
+
+    return this.relearningQueue.shift() || null;
+  }
+
   rebuildQueue() {
     const dueItems: TrainerQueueItem[] = [];
     const newItems: TrainerQueueItem[] = [];
     const extraItems: TrainerQueueItem[] = [];
     const bury = this.shouldBurySiblings();
     const shuffle = this.plugin.settings.shuffleQueue;
+    this.relearningQueue = [];
 
     if (this.trainerScope === "english") {
       const cards = this.englishData?.cards ?? [];
@@ -476,11 +585,7 @@ this.rebuildQueue();
           }
         }
         if (this.englishMode === "HARD") {
-          const isHard =
-            card.hasReviewedDirection &&
-            ((card.minEase !== null && card.minEase < 250) ||
-              (card.minInterval !== null && card.minInterval <= 3));
-          if (!isHard) continue;
+          if (!isCardHardFsrs(card, this.plugin.fsrsStore)) continue;
         }
 
         this.enqueueCardDirections(
@@ -494,21 +599,21 @@ this.rebuildQueue();
         );
       }
 
+      const orderedDue = this.orderDueItemsByStability(dueItems, cards, shuffle);
       const newLimit = this.plugin.settings.englishNewSessionLimit || 25;
       const pickedNew =
         this.englishMode === "DUE_AND_NEW"
           ? newItems.slice(0, newLimit)
           : newItems;
       if (shuffle) {
-        this.shuffleInPlace(dueItems);
         this.shuffleInPlace(pickedNew);
         this.shuffleInPlace(extraItems);
       }
 
       if (this.englishMode === "HARD" || this.englishMode === "BOOK") {
-        this.queue = [...dueItems, ...pickedNew, ...extraItems];
+        this.queue = [...orderedDue, ...pickedNew, ...extraItems];
       } else {
-        this.queue = [...dueItems, ...pickedNew];
+        this.queue = [...orderedDue, ...pickedNew];
       }
     } else {
       for (const card of this.studyAllCards) {
@@ -520,11 +625,7 @@ this.rebuildQueue();
         }
 
         if (this.studyMode === "HARD") {
-          const isHard =
-            card.hasReviewedDirection &&
-            ((card.minEase !== null && card.minEase < 250) ||
-              (card.minInterval !== null && card.minInterval <= 3));
-          if (!isHard) continue;
+          if (!isCardHardFsrs(card, this.plugin.fsrsStore)) continue;
         }
 
         this.enqueueCardDirections(
@@ -538,21 +639,25 @@ this.rebuildQueue();
         );
       }
 
+      const orderedDue = this.orderDueItemsByStability(
+        dueItems,
+        this.studyAllCards,
+        shuffle
+      );
       const newLimit = this.plugin.settings.studyNewSessionLimit || 30;
       const pickedNew =
         this.studyMode === "DUE_AND_NEW"
           ? newItems.slice(0, newLimit)
           : newItems;
       if (shuffle) {
-        this.shuffleInPlace(dueItems);
         this.shuffleInPlace(pickedNew);
         this.shuffleInPlace(extraItems);
       }
 
-      this.queue = [...dueItems, ...pickedNew, ...extraItems];
+      this.queue = [...orderedDue, ...pickedNew, ...extraItems];
     }
 
-this.currentItem = this.queue.shift() || null;
+    this.currentItem = this.popNextQueueItem();
     this.isFlipped = false;
     this.inlineEditOpen = false;
     this.examplesKey = "";
@@ -585,7 +690,7 @@ this.currentItem = this.queue.shift() || null;
           found.directions[item.dirIndex] ?? found.directions[0] ?? null;
         if (dir) return { card: found, dir };
       }
-      this.currentItem = this.queue.shift() || null;
+      this.currentItem = this.popNextQueueItem();
     }
     return { card: null, dir: null };
   }
@@ -709,6 +814,13 @@ private doFlipCard() {
     try {
       await saveCardReviewToDisk(this.app, card, dir.dirIndex, gradeOpt);
 
+      if (gradeOpt.nextFsrsState) {
+        this.plugin.fsrsStore.set(
+          this.getCardFsrsKey(card, dir.dirIndex),
+          gradeOpt.nextFsrsState
+        );
+      }
+
       const wasDue = dir.isDue;
       const wasNew = dir.isNew;
       const wasReviewedToday = dir.reviewedToday;
@@ -718,7 +830,9 @@ private doFlipCard() {
       dir.ease = gradeOpt.ease;
       dir.isNew = false;
       dir.isDue = gradeOpt.nextDateISO <= todayISO;
-      dir.reviewedToday = true;
+      if (!gradeOpt.requeue) {
+        dir.reviewedToday = true;
+      }
 
       if (this.trainerScope === "english" && this.englishData) {
         if (wasDue && !dir.isDue) {
@@ -726,6 +840,8 @@ private doFlipCard() {
             0,
             this.englishData.dueScheduled - 1
           );
+        } else if (!wasDue && dir.isDue) {
+          this.englishData.dueScheduled++;
         }
         if (wasNew) {
           this.englishData.newDirections = Math.max(
@@ -733,7 +849,7 @@ private doFlipCard() {
             this.englishData.newDirections - 1
           );
         }
-        if (!wasReviewedToday) {
+        if (!gradeOpt.requeue && !wasReviewedToday) {
           this.englishData.reviewedTodayDirections++;
           this.savedTodayCount = Math.max(
             this.savedTodayCount + 1,
@@ -751,49 +867,52 @@ private doFlipCard() {
         if (wasDue && !dir.isDue) {
           this.studyTotals.sumDue = Math.max(0, this.studyTotals.sumDue - 1);
           if (deck) deck.dueDirections = Math.max(0, deck.dueDirections - 1);
+        } else if (!wasDue && dir.isDue) {
+          this.studyTotals.sumDue++;
+          if (deck) deck.dueDirections++;
         }
         if (wasNew) {
           this.studyTotals.sumNew = Math.max(0, this.studyTotals.sumNew - 1);
           if (deck) deck.newDirections = Math.max(0, deck.newDirections - 1);
         }
-        if (!wasReviewedToday) {
+        if (!gradeOpt.requeue && !wasReviewedToday) {
           this.studyTotals.sumReviewedToday++;
           if (deck) deck.reviewedTodayDirections++;
         }
       }
 
       if (this.shouldBurySiblings()) {
-        this.queue = this.queue.filter(
-          (q) =>
-            !(
-              q.deckPath === card.deckPath &&
-              q.lineIndex === card.lineIndex &&
-              q.dirIndex !== dir.dirIndex
-            )
-        );
+        const isNotSibling = (q: TrainerQueueItem) =>
+          !(
+            q.deckPath === card.deckPath &&
+            q.lineIndex === card.lineIndex &&
+            q.dirIndex !== dir.dirIndex
+          );
+        this.queue = this.queue.filter(isNotSibling);
+        this.relearningQueue = this.relearningQueue.filter(isNotSibling);
       }
 
       this.sessionDone++;
       if (gradeOpt.requeue && this.currentItem) {
         this.sessionAgain++;
-        const reItem: TrainerQueueItem = {
+        this.relearningQueue.push({
           uid: this.currentItem.uid,
           deckPath: card.deckPath,
           lineIndex: card.lineIndex,
           dirIndex: dir.dirIndex,
           isRelearning: true,
-        };
-        const insertPos = Math.min(this.queue.length, 4);
-        this.queue.splice(insertPos, 0, reItem);
+          dueAtMs: Date.now() + this.RELEARN_DELAY_MS,
+        });
       } else {
         this.sessionCorrect++;
       }
 
-this.markEnglishActivity(true);
-      this.currentItem = this.queue.shift() || null;
+      this.markEnglishActivity(true);
+      this.currentItem = this.popNextQueueItem();
       if (!this.currentItem) {
         this.pauseEnglishTimer();
         this.flushEnglishTimeToDiary(true);
+        void this.plugin.fsrsStore.flush();
       }
       this.isFlipped = false;
       this.inlineEditOpen = false;
@@ -827,11 +946,11 @@ this.markEnglishActivity(true);
     if (!card || !dir) return;
 
     const todayISO = getTodayISO();
-    const gradeOptions = computeGradeOptions(
+    const gradeOptions = this.buildGradeOptionsForCard(
+      card,
       dir,
       todayISO,
-      Boolean(this.currentItem?.isRelearning),
-      `${card.uidKey}:${dir.dirIndex}:${todayISO}`
+      Boolean(this.currentItem?.isRelearning)
     );
 
     if (e.code === "Space" && !this.isFlipped) {
@@ -1303,7 +1422,8 @@ this.markEnglishActivity(true);
     // 3. Счётчики сессии
     const { card: activeCard, dir: activeDir } =
       this.getCurrentCardAndDirection();
-    const remainingCount = this.queue.length + (activeCard ? 1 : 0);
+    const remainingCount =
+      this.queue.length + this.relearningQueue.length + (activeCard ? 1 : 0);
     const totalPool = this.sessionDone + remainingCount;
     const pctDone =
       totalPool > 0 ? Math.round((this.sessionDone / totalPool) * 100) : 100;
@@ -1453,12 +1573,25 @@ moreNewBtn.onclick = () => {
       metaLeft.createSpan({ cls: "my-sr-pill", text: stageLabel });
     }
 
-    if (!activeDir.isNew && activeDir.ease <= 160) {
+    const activeFsrs = resolveFsrsState(
+      activeDir,
+      this.plugin.fsrsStore.get(
+        this.getCardFsrsKey(activeCard, activeDir.dirIndex)
+      )
+    );
+    if (
+      !activeDir.isNew &&
+      ((activeFsrs && (activeFsrs.d >= 8.0 || activeFsrs.l >= 3)) ||
+        activeDir.ease <= 160)
+    ) {
+      const diffHint = activeFsrs
+        ? `сложность ${activeFsrs.d.toFixed(1)}/10, срывов: ${activeFsrs.l}`
+        : `лёгкость ${activeDir.ease}%`;
       metaLeft.createSpan({
         cls: "my-sr-pill my-sr-pill-leech",
         text: "Сложная",
         attr: {
-          title: `Часто забывается (лёгкость ${activeDir.ease}%) — стоит уточнить перевод или добавить пример`,
+          title: `Часто забывается (${diffHint}) — стоит уточнить перевод или добавить пример`,
         },
       });
     }
@@ -1862,6 +1995,7 @@ moreNewBtn.onclick = () => {
             ? this.books.find((b) => b.path === bookSel!.value) || null
             : activeCard.resolvedBook;
           const nextBi = biChk ? biChk.checked : activeCard.isBidirectional;
+          const prevQuestion = activeCard.question;
           await updateCardLineOnDisk(this.app, activeCard, {
             newQuestion: nq,
             newAnswer: na,
@@ -1869,6 +2003,12 @@ moreNewBtn.onclick = () => {
             newIsBi: nextBi,
             newBook: chosenBook,
           });
+          this.plugin.fsrsStore.renameCardKeys(
+            activeCard.deckPath,
+            prevQuestion,
+            nq,
+            activeCard.expectedDirections
+          );
           activeCard.question = nq;
           activeCard.answer = na;
           activeCard.rawQuestion = nq;
@@ -2040,11 +2180,11 @@ moreNewBtn.onclick = () => {
 
     // 6. Нижний блок кнопок ответа
     const bottomControls = contentEl.createDiv("my-sr-bottom-controls");
-    const gradeOptions = computeGradeOptions(
+    const gradeOptions = this.buildGradeOptionsForCard(
+      activeCard,
       activeDir,
       todayISO,
-      isRelearning,
-      `${activeCard.uidKey}:${activeDir.dirIndex}:${todayISO}`
+      isRelearning
     );
 
     if (!this.isFlipped) {

@@ -24,6 +24,21 @@ export type StudyTrainerMode =
 
 export type DirectionFilter = "BOTH" | "FORWARD" | "REVERSE";
 
+export interface FsrsCardState {
+  /** Стабильность памяти в днях (интервал при 90% удержании) */
+  s: number;
+  /** Сложность карточки (1..10) */
+  d: number;
+  /** Количество забываний (lapses) */
+  l: number;
+  /** Количество повторений */
+  r: number;
+  /** Дата последнего повторения YYYY-MM-DD */
+  lr: string;
+  /** 1 = карточка ждёт завершения шага переучивания после «Снова» */
+  rl?: 1;
+}
+
 export interface SrTrainerSettings {
   wordsFilePath: string;
   booksFolder: string;
@@ -33,6 +48,9 @@ export interface SrTrainerSettings {
   diaryFolder: string;
   englishNewSessionLimit: number;
   studyNewSessionLimit: number;
+  englishDesiredRetention: number;
+  studyDesiredRetention: number;
+  maxIntervalDays: number;
   shuffleQueue: boolean;
   burySiblings: boolean;
   autoSpeakEnglish: boolean;
@@ -48,6 +66,9 @@ export const DEFAULT_SETTINGS: SrTrainerSettings = {
   diaryFolder: "Ежедневник",
   englishNewSessionLimit: 25,
   studyNewSessionLimit: 30,
+  englishDesiredRetention: 0.9,
+  studyDesiredRetention: 0.92,
+  maxIntervalDays: 1825,
   shuffleQueue: true,
   burySiblings: true,
   autoSpeakEnglish: false,
@@ -145,6 +166,7 @@ export interface GradeOption {
   nextDateISO: string;
   color: string;
   requeue: boolean;
+  nextFsrsState?: FsrsCardState;
 }
 
 export interface GradeOptionsSet {
@@ -160,6 +182,7 @@ export interface TrainerQueueItem {
   lineIndex: number;
   dirIndex: number;
   isRelearning: boolean;
+  dueAtMs?: number;
 }
 
 export interface OpenTrainerParams {
