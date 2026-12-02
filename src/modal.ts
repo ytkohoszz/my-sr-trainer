@@ -16,6 +16,7 @@ import {
   TrainerScope,
 } from "./types";
 import {
+  addEnglishReviewSecondsToDiary,
   computeGradeOptions,
   getTodayISO,
   loadBooksRegistry,
@@ -100,6 +101,11 @@ queue: TrainerQueueItem[] = [];
   private isGrading = false;
   private sideRenderComponent: Component | null = null;
   private lastAutoSpokenKey = "";
+  private visibilityHandler: (() => void) | null = null;
+  private englishTimerStartedAt: number | null = null;
+  private pendingEnglishMs = 0;
+  private englishActivityCount = 0;
+  private readonly MAX_IDLE_SLICE_MS = 60_000;
 
   constructor(
     app: App,
@@ -211,10 +217,81 @@ queue: TrainerQueueItem[] = [];
       passive: true,
     });
 
+    this.visibilityHandler = () => {
+      if (document.hidden) {
+        this.pauseEnglishTimer();
+        this.flushEnglishTimeToDiary(false);
+      } else {
+        this.resumeEnglishTimer();
+      }
+    };
+    document.addEventListener("visibilitychange", this.visibilityHandler);
+
     await this.reloadAllDataAndRebuildQueue();
   }
 
+  private pauseEnglishTimer() {
+    if (this.englishTimerStartedAt === null) return;
+    const elapsed = Date.now() - this.englishTimerStartedAt;
+    this.englishTimerStartedAt = null;
+    if (elapsed > 0) {
+      this.pendingEnglishMs += Math.min(elapsed, this.MAX_IDLE_SLICE_MS);
+    }
+  }
+
+  private resumeEnglishTimer() {
+    if (
+      this.trainerScope !== "english" ||
+      !this.currentItem ||
+      document.hidden
+    ) {
+      return;
+    }
+    if (this.englishTimerStartedAt === null) {
+      this.englishTimerStartedAt = Date.now();
+    }
+  }
+
+  private markEnglishActivity(allowMidFlush = false) {
+    if (this.trainerScope !== "english") return;
+    this.englishActivityCount++;
+    this.pauseEnglishTimer();
+    if (allowMidFlush && this.pendingEnglishMs >= 30_000) {
+      this.flushEnglishTimeToDiary(false);
+    }
+    this.resumeEnglishTimer();
+  }
+
+  private flushEnglishTimeToDiary(finalFlush: boolean) {
+    if (this.englishActivityCount === 0) {
+      if (finalFlush) this.pendingEnglishMs = 0;
+      return;
+    }
+    let secToSave = 0;
+    if (finalFlush) {
+      secToSave = Math.round(this.pendingEnglishMs / 1000);
+      if (secToSave < 3) return;
+      this.pendingEnglishMs = 0;
+    } else {
+      secToSave = Math.floor(this.pendingEnglishMs / 6000) * 6;
+      if (secToSave < 6) return;
+      this.pendingEnglishMs -= secToSave * 1000;
+    }
+    void addEnglishReviewSecondsToDiary(
+      this.app,
+      this.plugin.settings.diaryFolder,
+      getTodayISO(),
+      secToSave
+    );
+  }
+
   onClose() {
+    this.pauseEnglishTimer();
+    this.flushEnglishTimeToDiary(true);
+    if (this.visibilityHandler) {
+      document.removeEventListener("visibilitychange", this.visibilityHandler);
+      this.visibilityHandler = null;
+    }
     if (this.keyHandler) {
       window.removeEventListener("keydown", this.keyHandler);
       this.keyHandler = null;
@@ -483,6 +560,12 @@ this.currentItem = this.queue.shift() || null;
     this.synonymsKey = "";
     this.transcriptionKey = "";
     this.lastAutoSpokenKey = "";
+    if (this.trainerScope === "english" && this.currentItem) {
+      this.resumeEnglishTimer();
+    } else {
+      this.pauseEnglishTimer();
+      this.flushEnglishTimeToDiary(true);
+    }
   }
 
   private getCurrentCardAndDirection(): {
@@ -572,11 +655,13 @@ this.currentItem = this.queue.shift() || null;
 
 private doFlipCard() {
     if (this.isFlipped) return;
+    this.markEnglishActivity(false);
     this.isFlipped = true;
     this.render();
   }
 
   private toggleExamplesForActiveCard(card: SrCard) {
+    this.markEnglishActivity(false);
     const exKey = `${card.lineIndex}|${card.question}`;
     const next = this.examplesKey === exKey ? "" : exKey;
     this.examplesKey = next;
@@ -589,6 +674,7 @@ private doFlipCard() {
   }
 
   private toggleSynonymsForActiveCard(card: SrCard) {
+    this.markEnglishActivity(false);
     const synKey = `${card.lineIndex}|${card.question}`;
     const next = this.synonymsKey === synKey ? "" : synKey;
     this.synonymsKey = next;
@@ -600,6 +686,7 @@ private doFlipCard() {
   }
 
   private toggleTranscriptionForActiveCard(card: SrCard) {
+    this.markEnglishActivity(false);
     const trKey = `${card.lineIndex}|${card.question}`;
     const next = this.transcriptionKey === trKey ? "" : trKey;
     this.transcriptionKey = next;
@@ -702,7 +789,12 @@ private doFlipCard() {
         this.sessionCorrect++;
       }
 
-this.currentItem = this.queue.shift() || null;
+this.markEnglishActivity(true);
+      this.currentItem = this.queue.shift() || null;
+      if (!this.currentItem) {
+        this.pauseEnglishTimer();
+        this.flushEnglishTimeToDiary(true);
+      }
       this.isFlipped = false;
       this.inlineEditOpen = false;
       this.examplesKey = "";
@@ -1056,6 +1148,10 @@ this.currentItem = this.queue.shift() || null;
       });
       btn.onclick = () => {
         if (this.trainerScope === sc.id) return;
+        if (this.trainerScope === "english") {
+          this.pauseEnglishTimer();
+          this.flushEnglishTimeToDiary(true);
+        }
         this.trainerScope = sc.id;
         this.rebuildQueue();
         this.render();

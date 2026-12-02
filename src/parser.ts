@@ -1123,45 +1123,90 @@ export async function updateCardLineOnDisk(
   });
 }
 
-export async function syncEnglishReviewedCountToDiary(
+export function findTodayDiaryFile(
   app: App,
   diaryFolder: string,
-  todayISO: string,
-  reviewedTodayDirections: number
-): Promise<number> {
+  todayISO: string
+): TFile | null {
   const prefix = (diaryFolder || "Ежедневник").replace(/\/+$/, "") + "/";
   const files = app.vault
     .getMarkdownFiles()
     .filter((f) => f.path.startsWith(prefix));
 
   let todayFile: TFile | null = null;
-  let currentSaved = 0;
-
   for (const f of files) {
     const fm = app.metadataCache.getFileCache(f)?.frontmatter;
     const rawDate = fm?.["дата"] ? String(fm["дата"]).slice(0, 10) : f.basename;
     if (rawDate === todayISO) {
       if (!todayFile || f.stat.mtime > todayFile.stat.mtime) {
         todayFile = f;
-        const val = Number(fm?.["карточек_пройдено"]);
-        currentSaved = Number.isFinite(val) && val > 0 ? Math.round(val) : 0;
       }
     }
   }
+  return todayFile;
+}
+
+export async function syncEnglishReviewedCountToDiary(
+  app: App,
+  diaryFolder: string,
+  todayISO: string,
+  reviewedTodayDirections: number
+): Promise<number> {
+  const todayFile = findTodayDiaryFile(app, diaryFolder, todayISO);
+  const fmCache = todayFile
+    ? app.metadataCache.getFileCache(todayFile)?.frontmatter
+    : null;
+  const val = Number(fmCache?.["карточек_пройдено"]);
+  const currentSaved = Number.isFinite(val) && val > 0 ? Math.round(val) : 0;
 
   const effectiveCount = Math.max(currentSaved, reviewedTodayDirections);
   if (todayFile && effectiveCount > currentSaved) {
+    await enqueueDiskWrite(async () => {
+      try {
+        await app.fileManager.processFrontMatter(
+          todayFile,
+          (fm: Record<string, unknown>) => {
+            const liveVal = Number(fm["карточек_пройдено"]);
+            const liveNum =
+              Number.isFinite(liveVal) && liveVal > 0 ? Math.round(liveVal) : 0;
+            fm["карточек_пройдено"] = Math.max(liveNum, effectiveCount);
+          }
+        );
+      } catch {
+        // Игнорируем ошибку фоновой записи в дневник
+      }
+    });
+  }
+
+  return effectiveCount;
+}
+
+export async function addEnglishReviewSecondsToDiary(
+  app: App,
+  diaryFolder: string,
+  todayISO: string,
+  deltaSeconds: number
+): Promise<number | null> {
+  if (!Number.isFinite(deltaSeconds) || deltaSeconds < 3) return null;
+  const todayFile = findTodayDiaryFile(app, diaryFolder, todayISO);
+  if (!todayFile) return null;
+
+  return enqueueDiskWrite(async () => {
+    let nextMinutes: number | null = null;
     try {
       await app.fileManager.processFrontMatter(
         todayFile,
         (fm: Record<string, unknown>) => {
-          fm["карточек_пройдено"] = effectiveCount;
+          const prevRaw = Number(fm["карточек_мин"]);
+          const prevMin = Number.isFinite(prevRaw) && prevRaw > 0 ? prevRaw : 0;
+          const totalSec = prevMin * 60 + deltaSeconds;
+          nextMinutes = Math.round((totalSec / 60) * 10) / 10;
+          fm["карточек_мин"] = nextMinutes;
         }
       );
     } catch {
       // Игнорируем ошибку фоновой записи в дневник
     }
-  }
-
-  return effectiveCount;
+    return nextMinutes;
+  });
 }
