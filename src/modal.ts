@@ -16,13 +16,13 @@ import {
   TrainerScope,
 } from "./types";
 import {
-  addEnglishReviewSecondsToDiary,
   getTodayISO,
   loadBooksRegistry,
   loadEnglishWordsData,
   loadStudyDecksData,
   resolveVaultFile,
   saveCardReviewToDisk,
+  syncEnglishProgressToDiary,
   syncEnglishReviewedCountToDiary,
   updateCardLineOnDisk,
 } from "./parser";
@@ -112,7 +112,10 @@ queue: TrainerQueueItem[] = [];
   private englishTimerStartedAt: number | null = null;
   private pendingEnglishMs = 0;
   private englishActivityCount = 0;
-  private readonly MAX_IDLE_SLICE_MS = 60_000;
+  private dirtyDiaryCount = false;
+  private lastDiaryFlushAt = 0;
+  private readonly MAX_IDLE_SLICE_MS = 90_000;
+  private readonly DIARY_FLUSH_INTERVAL_MS = 60_000;
 
   constructor(
     app: App,
@@ -227,7 +230,7 @@ queue: TrainerQueueItem[] = [];
     this.visibilityHandler = () => {
       if (document.hidden) {
         this.pauseEnglishTimer();
-        this.flushEnglishTimeToDiary(false);
+        this.flushEnglishDiaryProgress(false);
         void this.plugin.fsrsStore.flush();
       } else {
         this.resumeEnglishTimer();
@@ -264,38 +267,62 @@ queue: TrainerQueueItem[] = [];
     if (this.trainerScope !== "english") return;
     this.englishActivityCount++;
     this.pauseEnglishTimer();
-    if (allowMidFlush && this.pendingEnglishMs >= 30_000) {
-      this.flushEnglishTimeToDiary(false);
+    const elapsedSinceFlush = Date.now() - this.lastDiaryFlushAt;
+    if (
+      allowMidFlush &&
+      (this.pendingEnglishMs >= this.DIARY_FLUSH_INTERVAL_MS ||
+        (this.dirtyDiaryCount && elapsedSinceFlush >= this.DIARY_FLUSH_INTERVAL_MS))
+    ) {
+      this.flushEnglishDiaryProgress(false);
     }
     this.resumeEnglishTimer();
   }
 
-  private flushEnglishTimeToDiary(finalFlush: boolean) {
-    if (this.englishActivityCount === 0) {
-      if (finalFlush) this.pendingEnglishMs = 0;
-      return;
-    }
+  private flushEnglishDiaryProgress(finalFlush: boolean) {
+    const hasCount = this.dirtyDiaryCount;
     let secToSave = 0;
-    if (finalFlush) {
-      secToSave = Math.round(this.pendingEnglishMs / 1000);
-      if (secToSave < 3) return;
+
+    if (this.englishActivityCount > 0) {
+      if (finalFlush) {
+        secToSave = Math.round(this.pendingEnglishMs / 1000);
+        if (secToSave < 1) secToSave = 0;
+      } else {
+        secToSave = Math.floor(this.pendingEnglishMs / 6000) * 6;
+        if (secToSave < 6) secToSave = 0;
+      }
+    } else if (finalFlush) {
       this.pendingEnglishMs = 0;
-    } else {
-      secToSave = Math.floor(this.pendingEnglishMs / 6000) * 6;
-      if (secToSave < 6) return;
-      this.pendingEnglishMs -= secToSave * 1000;
     }
-    void addEnglishReviewSecondsToDiary(
+
+    if (!hasCount && secToSave === 0) return;
+
+    const countToSave = hasCount ? this.savedTodayCount : 0;
+    this.dirtyDiaryCount = false;
+    this.lastDiaryFlushAt = Date.now();
+
+    if (secToSave > 0) {
+      this.pendingEnglishMs = finalFlush
+        ? 0
+        : Math.max(0, this.pendingEnglishMs - secToSave * 1000);
+    }
+
+    void syncEnglishProgressToDiary(
       this.app,
       this.plugin.settings.diaryFolder,
       getTodayISO(),
+      countToSave,
       secToSave
-    );
+    ).then((ok) => {
+      if (!ok) {
+        if (hasCount) this.dirtyDiaryCount = true;
+        if (secToSave > 0) this.pendingEnglishMs += secToSave * 1000;
+      }
+    });
   }
 
   onClose() {
     this.pauseEnglishTimer();
-    this.flushEnglishTimeToDiary(true);
+    this.flushEnglishDiaryProgress(true);
     void this.plugin.fsrsStore.flush();
     if (this.visibilityHandler) {
       document.removeEventListener("visibilitychange", this.visibilityHandler);
@@ -669,7 +696,7 @@ this.rebuildQueue();
       this.resumeEnglishTimer();
     } else {
       this.pauseEnglishTimer();
-      this.flushEnglishTimeToDiary(true);
+      this.flushEnglishDiaryProgress(true);
     }
   }
 
@@ -855,12 +882,7 @@ private doFlipCard() {
             this.savedTodayCount + 1,
             this.englishData.reviewedTodayDirections
           );
-          void syncEnglishReviewedCountToDiary(
-            this.app,
-            this.plugin.settings.diaryFolder,
-            todayISO,
-            this.savedTodayCount
-          );
+          this.dirtyDiaryCount = true;
         }
       } else {
         const deck = this.studyDecks.find((d) => d.path === card.deckPath);
@@ -911,7 +933,7 @@ private doFlipCard() {
       this.currentItem = this.popNextQueueItem();
       if (!this.currentItem) {
         this.pauseEnglishTimer();
-        this.flushEnglishTimeToDiary(true);
+        this.flushEnglishDiaryProgress(true);
         void this.plugin.fsrsStore.flush();
       }
       this.isFlipped = false;
@@ -1269,7 +1291,7 @@ private doFlipCard() {
         if (this.trainerScope === sc.id) return;
         if (this.trainerScope === "english") {
           this.pauseEnglishTimer();
-          this.flushEnglishTimeToDiary(true);
+          this.flushEnglishDiaryProgress(true);
         }
         this.trainerScope = sc.id;
         this.rebuildQueue();
@@ -1636,6 +1658,7 @@ moreNewBtn.onclick = () => {
       speakBtn.createSpan({ cls: "my-sr-btn-label", text: " Озвучить" });
       speakBtn.onclick = (ev) => {
         ev.stopPropagation();
+        this.markEnglishActivity(false);
         speakEnglishText(activeCard.question);
       };
 
@@ -1699,6 +1722,7 @@ moreNewBtn.onclick = () => {
     });
     editBtn.onclick = (ev) => {
       ev.stopPropagation();
+      this.markEnglishActivity(false);
       this.inlineEditOpen = !this.inlineEditOpen;
       this.render();
     };
@@ -1982,6 +2006,7 @@ moreNewBtn.onclick = () => {
         attr: { type: "button" },
       });
       saveBtn.onclick = async () => {
+        this.markEnglishActivity(false);
         const nq = qInp.value.trim();
         const na = aInp.value.trim();
         const nex = exInp ? exInp.value.trim() : activeCard.exampleOrHint;

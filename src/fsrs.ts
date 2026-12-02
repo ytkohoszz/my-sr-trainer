@@ -160,8 +160,18 @@ export function resolveFsrsState(
   if (stored && Number.isFinite(stored.s) && Number.isFinite(stored.d)) {
     return stored;
   }
-  if (dir.isNew || !dir.interval || dir.interval <= 0) {
+  if (dir.isNew || !dir.dateStr || dir.dateStr === "2000-01-01") {
     return null;
+  }
+  if (!dir.interval || dir.interval <= 0) {
+    return {
+      s: 1,
+      d: easeToFsrsDifficulty(dir.ease),
+      l: 1,
+      r: 1,
+      lr: dir.dateStr,
+      rl: 1,
+    };
   }
   const stability = round2(Math.max(0.5, dir.interval));
   const difficulty = easeToFsrsDifficulty(dir.ease);
@@ -239,7 +249,7 @@ export function computeFsrsGradeOptions(
         key: "1",
         label: "Снова",
         sub: "через 3 мин",
-        interval: 1,
+        interval: 0,
         ease: easeSame,
         nextDateISO: todayISO,
         color: "var(--color-red, #d85b57)",
@@ -324,7 +334,7 @@ export function computeFsrsGradeOptions(
         key: "1",
         label: "Снова",
         sub: "через 3 мин",
-        interval: 1,
+        interval: 0,
         ease: fsrsDifficultyToEase(d1),
         nextDateISO: todayISO,
         color: "var(--color-red, #d85b57)",
@@ -451,7 +461,7 @@ export function computeFsrsGradeOptions(
       key: "1",
       label: "Снова",
       sub: againEstDays > 1 ? `3 мин · ~${formatDays(againEstDays)}` : "через 3 мин",
-      interval: 1,
+      interval: 0,
       ease: fsrsDifficultyToEase(dAgain),
       nextDateISO: todayISO,
       color: "var(--color-red, #d85b57)",

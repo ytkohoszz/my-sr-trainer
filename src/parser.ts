@@ -1,4 +1,4 @@
-import { App, TFile } from "obsidian";
+import { App, TFile, TFolder } from "obsidian";
 import {
   BookInfo,
   CardDirectionState,
@@ -1035,8 +1035,9 @@ export async function saveCardReviewToDisk(
       } else {
         const existing = card.directions[d];
         if (existing && !existing.isNew && existing.dateStr !== "2000-01-01") {
+          const intVal = Number.isFinite(existing.interval) ? existing.interval : 1;
           srParts.push(
-            `!${existing.dateStr},${existing.interval || 1},${existing.ease || 250}`
+            `!${existing.dateStr},${intVal},${existing.ease || 250}`
           );
         } else {
           srParts.push("!2000-01-01,1,250");
@@ -1181,32 +1182,104 @@ export async function syncEnglishReviewedCountToDiary(
   return effectiveCount;
 }
 
-export async function addEnglishReviewSecondsToDiary(
+const RU_MONTHS_LOWER = [
+  "январь",
+  "февраль",
+  "март",
+  "апрель",
+  "май",
+  "июнь",
+  "июль",
+  "август",
+  "сентябрь",
+  "октябрь",
+  "ноябрь",
+  "декабрь",
+];
+
+async function ensureFolderPath(app: App, folderPath: string): Promise<void> {
+  const parts = folderPath.split("/").filter(Boolean);
+  let current = "";
+  for (const part of parts) {
+    current = current ? `${current}/${part}` : part;
+    if (!(await app.vault.adapter.exists(current))) {
+      await app.vault.createFolder(current);
+    }
+  }
+}
+
+async function ensureTodayDiaryFile(
+  app: App,
+  diaryFolder: string,
+  todayISO: string
+): Promise<TFile | null> {
+  const existing = findTodayDiaryFile(app, diaryFolder, todayISO);
+  if (existing) return existing;
+
+  const base = (diaryFolder || "Ежедневник").replace(/\/+$/, "");
+  const parts = todayISO.split("-");
+  const year = parts[0] ?? "2026";
+  const monthStr = parts[1] ?? "01";
+  const monthIdx = Math.max(0, Math.min(11, Number(monthStr) - 1));
+  const yearFolderPath = `${base}/${year}`;
+
+  let monthFolderPath = `${yearFolderPath}/${monthStr} - ${RU_MONTHS_LOWER[monthIdx] ?? monthStr}`;
+  const yearAbstract = app.vault.getAbstractFileByPath(yearFolderPath);
+  if (yearAbstract instanceof TFolder) {
+    const matched = yearAbstract.children.find(
+      (c): c is TFolder =>
+        c instanceof TFolder && c.name.startsWith(`${monthStr}`)
+    );
+    if (matched) monthFolderPath = matched.path;
+  }
+
+  try {
+    await ensureFolderPath(app, monthFolderPath);
+    const filePath = `${monthFolderPath}/${todayISO}.md`;
+    const already = app.vault.getAbstractFileByPath(filePath);
+    if (already instanceof TFile) return already;
+    return await app.vault.create(filePath, `---\nдата: ${todayISO}\n---\n\n`);
+  } catch {
+    return null;
+  }
+}
+
+export async function syncEnglishProgressToDiary(
   app: App,
   diaryFolder: string,
   todayISO: string,
+  reviewedCount: number,
   deltaSeconds: number
-): Promise<number | null> {
-  if (!Number.isFinite(deltaSeconds) || deltaSeconds < 3) return null;
-  const todayFile = findTodayDiaryFile(app, diaryFolder, todayISO);
-  if (!todayFile) return null;
+): Promise<boolean> {
+  const hasCount = Number.isFinite(reviewedCount) && reviewedCount > 0;
+  const hasTime = Number.isFinite(deltaSeconds) && deltaSeconds >= 1;
+  if (!hasCount && !hasTime) return true;
 
   return enqueueDiskWrite(async () => {
-    let nextMinutes: number | null = null;
+    const todayFile = await ensureTodayDiaryFile(app, diaryFolder, todayISO);
+    if (!todayFile) return false;
+
     try {
       await app.fileManager.processFrontMatter(
         todayFile,
         (fm: Record<string, unknown>) => {
-          const prevRaw = Number(fm["карточек_мин"]);
-          const prevMin = Number.isFinite(prevRaw) && prevRaw > 0 ? prevRaw : 0;
-          const totalSec = prevMin * 60 + deltaSeconds;
-          nextMinutes = Math.round((totalSec / 60) * 10) / 10;
-          fm["карточек_мин"] = nextMinutes;
+          if (hasCount) {
+            const liveVal = Number(fm["карточек_пройдено"]);
+            const liveNum =
+              Number.isFinite(liveVal) && liveVal > 0 ? Math.round(liveVal) : 0;
+            fm["карточек_пройдено"] = Math.max(liveNum, Math.round(reviewedCount));
+          }
+          if (hasTime) {
+            const prevRaw = Number(fm["карточек_мин"]);
+            const prevMin = Number.isFinite(prevRaw) && prevRaw > 0 ? prevRaw : 0;
+            const totalSec = prevMin * 60 + deltaSeconds;
+            fm["карточек_мин"] = Math.round((totalSec / 60) * 10) / 10;
+          }
         }
       );
+      return true;
     } catch {
-      // Игнорируем ошибку фоновой записи в дневник
+      return false;
     }
-    return nextMinutes;
   });
 }
