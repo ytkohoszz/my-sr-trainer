@@ -737,7 +737,8 @@ export async function fetchTranslations(
         if (data?.responseData?.translatedText) {
           pushTranslation(data.responseData.translatedText, 0.9, "MyMemory");
         }
-        const matches = Array.isArray(data?.matches) ? data.matches : [];
+        const matches =
+          data && Array.isArray(data.matches) ? data.matches : [];
         for (const m of matches) {
           const quality = Number(m?.match);
           const usage = Number(m?.["usage-count"]);
