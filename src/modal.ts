@@ -953,6 +953,7 @@ private doFlipCard() {
 
   private handleKeyDown(e: KeyboardEvent) {
     if (document.querySelector(".my-sr-image-overlay")) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
 
     const activeTag = document.activeElement?.tagName;
     if (

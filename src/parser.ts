@@ -1018,8 +1018,24 @@ export async function saveCardReviewToDisk(
     let targetIdx = card.lineIndex;
     const lineAtIdx = lines[targetIdx];
     if (!lineAtIdx || !lineAtIdx.includes(card.question)) {
-      targetIdx = lines.findIndex(
-        (l) => l.includes(card.question) && l.includes(card.answer)
+      const candidates: number[] = [];
+      lines.forEach((l, i) => {
+        if (
+          /:{2,3}/.test(l) &&
+          l.includes(card.question) &&
+          l.includes(card.answer)
+        ) {
+          candidates.push(i);
+        }
+      });
+      // При нескольких совпадениях берём ближайшую к исходной позиции
+      targetIdx = candidates.reduce(
+        (best, i) =>
+          best === -1 ||
+          Math.abs(i - card.lineIndex) < Math.abs(best - card.lineIndex)
+            ? i
+            : best,
+        -1
       );
     }
     if (targetIdx === -1) {

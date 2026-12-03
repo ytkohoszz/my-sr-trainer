@@ -559,9 +559,18 @@ export class FsrsStore {
       } else {
         this.cards = {};
       }
-    } catch {
-      // Если файл повреждён или нечитаем — не блокируем работу, восстановим из SM-2
+    } catch (err) {
+      // Не затираем повреждённый файл молча: сохраняем копию
       this.cards = {};
+      try {
+        const adapter = this.app.vault.adapter;
+        if (await adapter.exists(STORE_PATH)) {
+          await adapter.write(STORE_PATH + ".bak", await adapter.read(STORE_PATH));
+        }
+      } catch {
+        // резервная копия не обязательна
+      }
+      console.error("my-sr-trainer: не удалось прочитать sr-fsrs.json", err);
     }
   }
 
@@ -634,6 +643,7 @@ export class FsrsStore {
         }
         await adapter.write(STORE_PATH, JSON.stringify(payload));
       } catch (err) {
+        this.dirty = true;
         console.error("my-sr-trainer: не удалось сохранить sr-fsrs.json", err);
       }
     });

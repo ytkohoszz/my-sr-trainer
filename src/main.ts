@@ -229,12 +229,23 @@ export default class MySrTrainerPlugin extends Plugin {
     this.registerObsidianProtocolHandler("my-sr", (params) => {
       const scope: TrainerScope =
         params.scope === "study" ? "study" : "english";
+      const validDirs = ["BOTH", "FORWARD", "REVERSE"];
+      const validModes =
+        scope === "study"
+          ? ["DUE_AND_NEW", "CRAM_ALL", "DUE_ONLY", "NEW_ONLY", "HARD"]
+          : ["DUE_AND_NEW", "DUE_ONLY", "NEW_ONLY", "HARD", "BOOK"];
       this.openTrainer({
         scope,
-        mode: params.mode,
+        mode:
+          params.mode && validModes.includes(params.mode)
+            ? params.mode
+            : undefined,
         deckPath: params.deck,
         bookPath: params.book,
-        directionFilter: params.dir as DirectionFilter | undefined,
+        directionFilter:
+          params.dir && validDirs.includes(params.dir)
+            ? (params.dir as DirectionFilter)
+            : undefined,
       });
     });
 
@@ -271,6 +282,7 @@ export default class MySrTrainerPlugin extends Plugin {
     if (this.saveTimer !== null) {
       window.clearTimeout(this.saveTimer);
       this.saveTimer = null;
+      void this.saveData(this.settings);
     }
     void this.fsrsStore?.flush();
   }
