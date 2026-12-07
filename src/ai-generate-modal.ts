@@ -32,7 +32,6 @@ export class StudyAiGenerateModal extends Modal {
   private collection: ProjectNotesCollection | null = null;
   private existingCards: SrCard[] = [];
 
-  private count = 10;
   private directionMode: AiCardDirectionMode = "auto";
   private focusPrompt = "";
 
@@ -217,14 +216,21 @@ export class StudyAiGenerateModal extends Modal {
         projectName: this.collection.rootFile.basename,
         collection: this.collection,
         existingCards: [...diskCards, ...syntheticFromDrafts],
-        count: this.count,
         directionMode: this.directionMode,
         focusPrompt: this.focusPrompt,
+        isFollowUp: appendMode,
       });
 
       if (!res.ok) {
         this.errorText = res.error;
         this.statusText = "";
+      } else if (res.cards.length === 0) {
+        this.lastModel = res.model;
+        this.lastSkippedDuplicates = res.skippedDuplicates;
+        this.statusText =
+          res.skippedDuplicates > 0
+            ? "Новых карточек не нашлось — предложенные варианты уже есть в колоде."
+            : "Заметки уже хорошо охвачены — нового значимого материала для карточек не осталось.";
       } else {
         this.drafts = appendMode ? [...this.drafts, ...res.cards] : res.cards;
         this.lastModel = res.model;
@@ -365,19 +371,6 @@ export class StudyAiGenerateModal extends Modal {
     projSel.onchange = () => {
       this.selectedProjectPath = projSel.value;
       void this.scanSelectedProject();
-    };
-
-    // Количество
-    const cntWrap = topRow.createDiv("my-sr-ai-field");
-    cntWrap.createSpan({ cls: "my-sr-ai-label", text: "Кол-во" });
-    const cntSel = cntWrap.createEl("select", { cls: "dropdown" });
-    for (const n of [5, 10, 15, 20]) {
-      const o = cntSel.createEl("option", { text: String(n), value: String(n) });
-      if (this.count === n) o.selected = true;
-    }
-    cntSel.disabled = this.isGenerating || this.isSaving;
-    cntSel.onchange = () => {
-      this.count = Number(cntSel.value) || 10;
     };
 
     // Тип сторон

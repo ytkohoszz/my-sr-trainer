@@ -738,9 +738,9 @@ export async function requestAiStudyCards(
     projectName: string;
     collection: ProjectNotesCollection;
     existingCards: SrCard[];
-    count: number;
     directionMode: AiCardDirectionMode;
     focusPrompt?: string;
+    isFollowUp?: boolean;
   }
 ): Promise<AiStudyCardsResult> {
   if (params.collection.notes.length === 0) {
@@ -750,7 +750,7 @@ export async function requestAiStudyCards(
     };
   }
 
-  const targetCount = Math.min(25, Math.max(3, Math.round(params.count || 10)));
+  const hasExisting = params.existingCards.length > 0;
 
   const directionRule =
     params.directionMode === "single"
@@ -770,7 +770,10 @@ export async function requestAiStudyCards(
     '6. Поле "hint" — короткое пояснение или контекст на обороте (до 90 символов) только если оно реально помогает запомнить; если не нужно — оставляй пустую строку "".',
     "7. Запрещены переносы строк внутри question, answer и hint; не используй символы :: и // внутри текста.",
     "8. Если передан список уже существующих карточек колоды — НЕ дублируй их ни дословно, ни по смыслу. Покрывай ещё не охваченные аспекты заметок.",
-    `9. Сгенерируй до ${targetCount} лучших карточек (если нового материала в заметках меньше — верни меньше, не высасывай из пальца).`,
+    "9. Объём определяется плотностью заметок, без фиксированной квоты: отбирай только действительно ценные для запоминания факты, закономерности, термины, параметры и формулы. Лучше вернуть 3–5 сильных карточек, чем раздувать список банальностями. Верхний предел за один проход — 20 карточек (если материала больше, бери самое важное в первую очередь; остальное доберём следующим запросом).",
+    params.isFollowUp
+      ? '10. Это дополнительный проход («Ещё»): ищи оставшиеся важные нюансы, детали методики, ограничения или формулы, которых ещё нет в списке существующих карточек. Если весь значимый материал уже покрыт — честно верни {"cards":[]}, не придумывай лишнее.'
+      : '10. Если весь значимый материал заметок уже полностью покрыт существующими карточками колоды — верни {"cards":[]}.',
     "Верни СТРОГО один валидный JSON-объект без markdown-обёртки и пояснений:",
     '{"cards":[{"question":"...","answer":"...","hint":"","isBi":false,"source":"Название заметки"}]}',
   ].join("\n");
@@ -795,7 +798,9 @@ export async function requestAiStudyCards(
   const userParts: string[] = [
     `Проект: ${params.projectName}`,
     `Колода: ${params.deckTitle}`,
-    `Нужно карточек: ${targetCount}`,
+    params.isFollowUp
+      ? "Режим: добор оставшегося ценного материала (без повтора уже созданных карточек)."
+      : "Режим: сбалансированный набор ключевых карточек по всему материалу проекта.",
   ];
 
   if (params.focusPrompt && params.focusPrompt.trim()) {
@@ -826,8 +831,15 @@ export async function requestAiStudyCards(
         return { ok: false, error: "Ответ модели не удалось разобрать как JSON" };
       }
 
-      const rawCards = Array.isArray(parsed.cards) ? parsed.cards : [];
+      if (!Array.isArray(parsed.cards)) {
+        return { ok: false, error: "В ответе отсутствует массив cards" };
+      }
+      const rawCards = parsed.cards;
       if (rawCards.length === 0) {
+        if (hasExisting) {
+          skippedDuplicates = 0;
+          return { ok: true, value: [] };
+        }
         return { ok: false, error: "Модель вернула пустой список карточек" };
       }
 
@@ -874,12 +886,12 @@ export async function requestAiStudyCards(
       skippedDuplicates = localSkipped;
 
       if (out.length === 0) {
+        if (hasExisting && localSkipped > 0) {
+          return { ok: true, value: [] };
+        }
         return {
           ok: false,
-          error:
-            localSkipped > 0
-              ? "Все предложенные карточки уже есть в колоде"
-              : "В ответе не нашлось валидных карточек",
+          error: "В ответе не нашлось валидных карточек",
         };
       }
 
