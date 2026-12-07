@@ -601,7 +601,7 @@ export async function loadStudyDecksData(
   };
 }
 
-function parseStudyDeckFileContent(
+export function parseStudyDeckFileContent(
   content: string,
   deckPath: string,
   deckTitle: string,

@@ -3,6 +3,7 @@ import type { TFile } from "obsidian";
 export const MATURE_DAYS = 21;
 export const EXAMPLE_SEP = " — ";
 export const HINT_SEP = " // ";
+export const OPENROUTER_CONFIG_FILE_PATH = "_system/openrouter.json";
 
 export type TrainerScope = "english" | "study";
 
@@ -191,4 +192,10 @@ export interface OpenTrainerParams {
   deckPath?: string;
   bookPath?: string;
   directionFilter?: DirectionFilter;
+}
+
+export interface OpenStudyAiGeneratorParams {
+  deckPath?: string;
+  projectPath?: string;
+  onSaved?: (addedCount: number) => void;
 }

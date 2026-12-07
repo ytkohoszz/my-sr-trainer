@@ -2,11 +2,13 @@ import { App, Plugin, PluginSettingTab, Setting } from "obsidian";
 import {
   DEFAULT_SETTINGS,
   DirectionFilter,
+  OpenStudyAiGeneratorParams,
   OpenTrainerParams,
   SrTrainerSettings,
   TrainerScope,
 } from "./types";
 import { SrTrainerModal } from "./modal";
+import { StudyAiGenerateModal } from "./ai-generate-modal";
 import { FsrsStore } from "./fsrs";
 
 function migrateSettings(raw: unknown): SrTrainerSettings {
@@ -264,10 +266,30 @@ export default class MySrTrainerPlugin extends Plugin {
         this.openTrainer({ scope: "study" });
       },
     });
+
+    this.addCommand({
+      id: "generate-study-sr-cards-ai",
+      name: "Сгенерировать учебные карточки по проекту (ИИ)",
+      callback: () => {
+        const active = this.app.workspace.getActiveFile();
+        if (active && active.path.startsWith(this.settings.studyDecksFolder + "/")) {
+          this.openStudyAiGenerator({ deckPath: active.path });
+          return;
+        }
+        const firstDeck = this.app.vault
+          .getMarkdownFiles()
+          .find((f) => f.path.startsWith(this.settings.studyDecksFolder + "/"));
+        this.openStudyAiGenerator({ deckPath: firstDeck?.path });
+      },
+    });
   }
 
   openTrainer(params?: OpenTrainerParams) {
     new SrTrainerModal(this.app, this, params).open();
+  }
+
+  openStudyAiGenerator(params?: OpenStudyAiGeneratorParams) {
+    new StudyAiGenerateModal(this.app, this, params ?? {}).open();
   }
 
   requestSaveSettings() {
