@@ -10,6 +10,7 @@ import {
 import { SrTrainerModal } from "./modal";
 import { StudyAiGenerateModal } from "./ai-generate-modal";
 import { FsrsStore } from "./fsrs";
+import { LemmatizeResult, lemmatizeEnglish } from "./examples";
 
 function migrateSettings(raw: unknown): SrTrainerSettings {
   const source =
@@ -286,6 +287,10 @@ export default class MySrTrainerPlugin extends Plugin {
 
   openTrainer(params?: OpenTrainerParams) {
     new SrTrainerModal(this.app, this, params).open();
+  }
+
+  async lemmatizeEnglish(rawInput: string): Promise<LemmatizeResult> {
+    return lemmatizeEnglish(rawInput);
   }
 
   openStudyAiGenerator(params?: OpenStudyAiGeneratorParams) {
