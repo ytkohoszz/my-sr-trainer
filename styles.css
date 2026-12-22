@@ -4,19 +4,26 @@
 
 .modal.my-sr-modal-container {
   box-sizing: border-box;
-  width: min(880px, 95vw) !important;
-  max-width: 880px !important;
-  height: min(820px, 92vh);
-  height: min(820px, 92dvh);
-  max-height: 92vh !important;
-  max-height: 92dvh !important;
-  padding: calc(var(--vl-layout-padding, 8px) * 2.25) calc(var(--vl-layout-padding, 8px) * 2.75) !important;
+  width: min(740px, 94vw) !important;
+  max-width: 740px !important;
+  height: min(720px, 90vh);
+  height: min(720px, 90dvh);
+  max-height: 90vh !important;
+  max-height: 90dvh !important;
+  padding: 14px 16px !important;
   border-radius: var(--radius-xxl, 22px);
   -electron-corner-smoothing: var(--corner-smoothing, 60%);
   font-family: var(--font-interface);
   display: flex;
   flex-direction: column;
   overflow: hidden;
+}
+
+.modal.my-sr-modal-container.my-sr-ai-modal-container {
+  width: min(860px, 95vw) !important;
+  max-width: 860px !important;
+  height: min(800px, 92vh);
+  height: min(800px, 92dvh);
 }
 
 body.is-phone.is-mobile .modal-container.my-sr-overlay .modal-header,
@@ -43,14 +50,30 @@ body.is-mobile .modal-container.my-sr-overlay .modal-close-button,
   min-width: 0;
   min-height: 0;
   margin: 0;
-  padding: 2px;
-  gap: calc(var(--vl-layout-padding, 8px) * 1.5);
+  padding: 1px;
+  gap: 10px;
   overflow: hidden;
 }
 
 .my-sr-modal,
 .my-sr-modal * {
   box-sizing: border-box;
+}
+
+/* Универсальный контейнер монохромных иконок Lucide */
+.my-sr-modal .my-sr-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+.my-sr-modal .my-sr-ico svg {
+  width: 15px;
+  height: 15px;
+  stroke-width: 1.85;
 }
 
 /* Базовый сброс кнопок по стандарту Velocity */
@@ -69,13 +92,14 @@ body.is-mobile .modal-container.my-sr-overlay .modal-close-button,
   min-height: 32px;
   height: auto;
   margin: 0;
-  padding: 0 12px;
+  padding: 0 11px;
+  gap: 6px;
   border-radius: var(--pill-radius, var(--radius-l, 18px));
   -electron-corner-smoothing: var(--corner-smoothing, 60%);
   background: var(--interactive-normal);
   color: var(--text-normal);
   font-family: var(--font-interface);
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: var(--font-semi-medium, 500);
   line-height: 1.2;
   text-box-trim: trim-both;
@@ -95,13 +119,13 @@ body.is-mobile .modal-container.my-sr-overlay .modal-close-button,
 }
 
 .my-sr-modal button:active:not(:disabled) {
-  filter: opacity(65%);
+  filter: opacity(68%);
 }
 
 .my-sr-modal button:focus-visible,
 .my-sr-modal select:focus-visible,
 .my-sr-modal input:focus-visible {
-  box-shadow: var(--shadow-input-active, 0 0 0 2.5px var(--interactive-accent));
+  box-shadow: var(--shadow-input-active, 0 0 0 2px var(--interactive-accent));
   outline: none;
 }
 
@@ -110,32 +134,49 @@ body.is-mobile .modal-container.my-sr-overlay .modal-close-button,
   cursor: default;
 }
 
-/* Сегментный переключатель разделов (Английский | Учёба) */
+/* 1. Верхняя строка: сегментный переключатель + быстрые кнопки + закрытие */
+.my-sr-modal .my-sr-top-chrome {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  min-width: 0;
+}
+
 .my-sr-modal .my-sr-scope-bar {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: center;
+  flex: 1 1 auto;
+  min-width: 0;
   gap: 2px;
-  margin-right: 0;
   padding: 3px;
-  border-radius: var(--radius-xl, 20px);
+  border-radius: var(--radius-l, 16px);
   -electron-corner-smoothing: var(--corner-smoothing, 60%);
   background: var(--tab-sidebar-container-bg, var(--background-primary));
   box-shadow: inset 0 0 0 0.5px var(--trans-faint-20, var(--background-modifier-border));
-  flex-shrink: 0;
 }
 
 .my-sr-modal button.my-sr-scope-tab {
   width: 100%;
   min-width: 0;
-  min-height: 32px;
+  min-height: 30px;
+  height: 30px;
   padding: 0 10px;
+  gap: 6px;
   overflow: hidden;
   text-overflow: ellipsis;
-  border-radius: var(--radius-xxl, 22px);
+  border-radius: calc(var(--radius-l, 16px) - 3px);
   background: transparent;
   color: var(--icon-color, var(--text-muted));
+  font-size: 13px;
   font-weight: var(--font-semi-medium, 500);
+}
+
+.my-sr-modal .my-sr-scope-ico,
+.my-sr-modal .my-sr-scope-ico svg {
+  width: 14px;
+  height: 14px;
 }
 
 .my-sr-modal button.my-sr-scope-tab:hover:not(.is-active) {
@@ -150,57 +191,82 @@ body.is-mobile .modal-container.my-sr-overlay .modal-close-button,
   font-weight: var(--font-semibold, 600);
 }
 
-/* Панель фильтров */
+.my-sr-modal .my-sr-top-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.my-sr-modal button.my-sr-top-btn {
+  height: 36px;
+  min-height: 36px;
+  border-radius: var(--radius-m, 12px);
+  padding-inline: 10px;
+}
+
+.my-sr-modal button.my-sr-close-btn {
+  width: 36px;
+  min-width: 36px;
+  padding: 0;
+}
+
+/* 2. Однострочная компактная панель фильтров */
 .my-sr-modal .my-sr-toolbar {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: var(--vl-layout-padding, 8px);
   flex-shrink: 0;
   min-width: 0;
 }
 
 .my-sr-modal .my-sr-selects {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--vl-layout-padding, 8px);
-  flex: 1 1 420px;
+  display: grid;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
   min-width: 0;
 }
 
+.my-sr-modal .my-sr-selects.is-two {
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.9fr);
+}
+
+.my-sr-modal .my-sr-selects.is-three {
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, 0.85fr);
+}
+
 .my-sr-modal select.dropdown {
+  -webkit-appearance: none;
   appearance: none;
   border: none;
   outline: none;
-  width: auto;
+  width: 100%;
   min-width: 0;
   max-width: 100%;
-  min-height: 34px;
-  height: 34px;
+  min-height: 32px;
+  height: 32px;
   margin: 0;
   padding-block: 0;
-  padding-inline: 12px 28px;
+  padding-inline: 10px 24px;
   border-radius: var(--input-radius, var(--radius-s, 8px));
   -electron-corner-smoothing: var(--corner-smoothing, 60%);
   background-color: var(--background-primary);
   box-shadow: var(--shadow-input, 0 0 0 0.5px var(--trans-faint-30, var(--background-modifier-border)));
   color: var(--text-normal);
   font-family: var(--font-interface);
-  font-size: 13.5px;
+  font-size: 12.5px;
   font-weight: var(--font-semi-medium, 500);
   text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
   transition: box-shadow var(--anim-duration-fast, 150ms);
 }
 
 .my-sr-modal select.dropdown:focus {
-  box-shadow: var(--shadow-input-active, 0 0 0 2.5px var(--interactive-accent));
+  box-shadow: var(--shadow-input-active, 0 0 0 2px var(--interactive-accent));
 }
 
-.my-sr-modal .my-sr-selects select {
-  flex: 1 1 140px;
-}
-
-/* Чипы и кнопки-переключатели */
+/* Чипы и кнопки инструментов */
 .my-sr-modal button.my-sr-chip-btn,
 .my-sr-modal button.my-sr-card-tool-btn {
   background: var(--background-primary);
@@ -223,15 +289,16 @@ body.is-mobile .modal-container.my-sr-overlay .modal-close-button,
   box-shadow: var(--glass-base, none), inset 0 0 0 1px var(--color-accent-3, var(--interactive-accent));
 }
 
-/* Главная карточка — островок Уровня 1 */
+/* 3. Главный остров карточки (Уровень 1) */
 .my-sr-modal .my-sr-flashcard {
+  position: relative;
   display: flex;
   flex-direction: column;
   flex: 1 1 0;
   min-width: 0;
   min-height: 0;
-  gap: 14px;
-  padding: calc(var(--vl-layout-padding, 8px) * 2);
+  gap: 10px;
+  padding: 12px 14px;
   border: none;
   border-radius: calc(var(--radius-ml, 14px) + 2px);
   -electron-corner-smoothing: var(--corner-smoothing, 60%);
@@ -240,65 +307,16 @@ body.is-mobile .modal-container.my-sr-overlay .modal-close-button,
     var(--glass-base-m, none),
     0 0 0 0.5px var(--trans-faint-25, var(--background-modifier-border)),
     var(--shadow-setting-items, none);
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: none;
-}
-
-.my-sr-modal .my-sr-flashcard::-webkit-scrollbar {
-  display: none;
-}
-
-.my-sr-modal .my-sr-flashcard-top {
-  display: flex;
-  flex-direction: column;
-  flex: 0 0 auto;
-  gap: 10px;
-  min-width: 0;
-}
-
-/* Счётчики сессии — вложенные подблоки Уровня 2 (монохром) */
-.my-sr-modal .my-sr-counter-row {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--vl-layout-padding, 8px);
-}
-
-.my-sr-modal .my-sr-counter-rect {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 2px 8px;
-  min-width: 0;
-  padding: 8px 12px;
-  border: none;
-  border-radius: var(--radius-sm, 10px);
-  -electron-corner-smoothing: var(--corner-smoothing, 60%);
-  background: var(--background-primary);
-  box-shadow: var(--shadow-input, 0 0 0 0.5px var(--trans-faint-20, var(--background-modifier-border)));
-}
-
-.my-sr-modal .my-sr-counter-label {
-  color: var(--icon-color, var(--text-muted));
-  font-size: 12px;
-  font-weight: var(--font-semi-medium, 500);
-}
-
-.my-sr-modal .my-sr-counter-val {
-  color: var(--color-base-100, var(--text-normal));
-  font-size: 17px;
-  font-weight: var(--font-bold, 700);
-  font-variant-numeric: tabular-nums;
-}
-
-/* Прогресс-бар */
-.my-sr-modal .my-sr-progress-track {
-  height: 4px;
   overflow: hidden;
-  border-radius: var(--radius-l, 18px);
-  background: var(--trans-faint-20, var(--background-modifier-border));
+}
+
+/* Тонкая линия прогресса сессии */
+.my-sr-modal .my-sr-progress-track {
+  height: 3px;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--trans-faint-15, var(--background-modifier-border));
 }
 
 .my-sr-modal .my-sr-progress-fill {
@@ -308,120 +326,218 @@ body.is-mobile .modal-container.my-sr-overlay .modal-close-button,
   transition: width 220ms var(--vl-ease-out, cubic-bezier(0.3, 0.75, 0, 1));
 }
 
-/* Мета-строка и пилюли (счётчики -> статусы на всю ширину -> полоска -> кнопки по центру) */
-.my-sr-modal .my-sr-flashcard-top > .my-sr-counter-row {
-  order: 1;
-}
-
-.my-sr-modal .my-sr-meta-row {
-  display: contents;
-}
-
-.my-sr-modal .my-sr-meta-left {
-  order: 2;
+/* Компактная HUD-строка: слева пилюли статуса и источника, справа ритм сессии */
+.my-sr-modal .my-sr-hud-row {
   display: flex;
-  flex-wrap: wrap;
-  align-items: stretch;
-  gap: 6px;
-  width: 100%;
-  min-width: 0;
-}
-
-.my-sr-modal .my-sr-flashcard-top > .my-sr-progress-track {
-  order: 3;
-}
-
-.my-sr-modal .my-sr-meta-right {
-  order: 4;
-  display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
   gap: 8px;
-  width: 100%;
   min-width: 0;
-  margin-left: 0;
+  flex-shrink: 0;
 }
 
-.my-sr-modal button.my-sr-card-tool-btn {
-  min-height: 36px;
-  padding-inline: 13px;
+.my-sr-modal .my-sr-hud-row.is-done-hud {
+  justify-content: flex-end;
+}
+
+.my-sr-modal .my-sr-hud-badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .my-sr-modal .my-sr-pill {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex: 1 1 auto;
-  max-width: 100%;
+  flex: 0 1 auto;
+  max-width: 220px;
   min-width: 0;
-  min-height: 28px;
-  padding: 5px 10px;
+  min-height: 24px;
+  height: 24px;
+  padding: 0 9px;
+  gap: 5px;
   border: none;
-  border-radius: var(--pill-radius, var(--radius-l, 18px));
+  border-radius: 999px;
   -electron-corner-smoothing: var(--corner-smoothing, 60%);
   background: var(--background-primary);
   box-shadow: 0 0 0 0.5px var(--trans-faint-20, var(--background-modifier-border));
   color: var(--icon-color, var(--text-muted));
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: var(--font-semi-medium, 500);
-  line-height: 1.3;
-  text-align: center;
-  text-box-trim: trim-both;
-  text-box-edge: cap alphabetic;
-  white-space: normal;
-  overflow-wrap: anywhere;
+  line-height: 1;
+  white-space: nowrap;
 }
 
-.my-sr-modal .my-sr-pill-accuracy {
-  font-variant-numeric: tabular-nums;
+.my-sr-modal .my-sr-stage-pill {
+  flex-shrink: 0;
 }
 
-.my-sr-modal .my-sr-pill-clickable {
-  min-height: 30px;
+.my-sr-modal .my-sr-stage-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  background: var(--text-faint);
+}
+
+.my-sr-modal .my-sr-stage-pill.is-new .my-sr-stage-dot {
+  background: var(--color-blue, #599ed6);
+}
+
+.my-sr-modal .my-sr-stage-pill.is-learning .my-sr-stage-dot {
+  background: var(--color-orange, #e5a158);
+}
+
+.my-sr-modal .my-sr-stage-pill.is-relearn .my-sr-stage-dot {
+  background: var(--color-red, #d85b57);
+}
+
+.my-sr-modal .my-sr-stage-pill.is-mature .my-sr-stage-dot {
+  background: var(--color-green, #4aab80);
+}
+
+.my-sr-modal .my-sr-pill-ico,
+.my-sr-modal .my-sr-pill-ico svg {
+  width: 12px;
+  height: 12px;
+}
+
+.my-sr-modal .my-sr-pill-arrow,
+.my-sr-modal .my-sr-pill-arrow svg {
+  width: 11px;
+  height: 11px;
+  opacity: 0.75;
+}
+
+.my-sr-modal .my-sr-pill-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.my-sr-modal button.my-sr-pill-clickable {
+  min-height: 24px;
+  height: 24px;
+  padding: 0 9px;
   color: var(--color-orange, #e5a158);
   background: color-mix(in oklab, var(--color-orange, #e5a158) 10%, var(--background-primary));
-  box-shadow: inset 0 0 0 0.5px color-mix(in oklab, var(--color-orange, #e5a158) 45%, transparent);
-  cursor: pointer;
-  transition: background-color var(--anim-super-smooth, 75ms ease-out);
+  box-shadow: inset 0 0 0 0.5px color-mix(in oklab, var(--color-orange, #e5a158) 42%, transparent);
 }
 
-.my-sr-modal .my-sr-pill-clickable:hover {
-  background: color-mix(in oklab, var(--color-orange, #e5a158) 18%, var(--background-primary));
+.my-sr-modal button.my-sr-pill-clickable:hover {
+  background: color-mix(in oklab, var(--color-orange, #e5a158) 17%, var(--background-primary));
+}
+
+.my-sr-modal button.my-sr-pill-study-link {
+  min-height: 24px;
+  height: 24px;
+  padding: 0 9px;
+  color: var(--color-accent-1, var(--text-accent));
+  background: color-mix(in oklab, var(--interactive-accent) 10%, var(--background-primary));
+  box-shadow: inset 0 0 0 0.5px color-mix(in oklab, var(--interactive-accent) 38%, transparent);
+}
+
+.my-sr-modal button.my-sr-pill-study-link:hover {
+  background: color-mix(in oklab, var(--interactive-accent) 18%, var(--background-primary));
 }
 
 .my-sr-modal .my-sr-pill-leech {
+  flex-shrink: 0;
   color: var(--color-red, #d85b57);
   background: color-mix(in oklab, var(--color-red, #d85b57) 10%, var(--background-primary));
   box-shadow: inset 0 0 0 0.5px color-mix(in oklab, var(--color-red, #d85b57) 40%, transparent);
 }
 
-/* Центральная область карточки */
+/* Спокойные табличные метрики сессии (без громоздких коробок) */
+.my-sr-modal .my-sr-hud-stats {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--background-primary);
+  box-shadow: 0 0 0 0.5px var(--trans-faint-15, var(--background-modifier-border));
+  color: var(--icon-color, var(--text-muted));
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.my-sr-modal .my-sr-stat-item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+}
+
+.my-sr-modal .my-sr-stat-lbl {
+  color: var(--text-faint);
+  font-weight: var(--font-normal, 400);
+}
+
+.my-sr-modal .my-sr-stat-lbl .is-short {
+  display: none;
+}
+
+.my-sr-modal .my-sr-stat-val {
+  color: var(--color-base-100, var(--text-normal));
+  font-weight: var(--font-semibold, 600);
+}
+
+.my-sr-modal .my-sr-stat-dot {
+  color: var(--text-faint);
+  opacity: 0.55;
+}
+
+.my-sr-modal .my-sr-stat-acc {
+  color: var(--color-green, #4aab80);
+  font-weight: var(--font-semibold, 600);
+}
+
+/* 4. Центральная сцена карточки */
 .my-sr-modal .my-sr-center {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  flex: 1 0 auto;
+  flex: 1 1 auto;
   min-width: 0;
-  min-height: 180px;
-  gap: 16px;
-  padding: 20px 10px;
+  min-height: 110px;
+  gap: 10px;
+  padding: 12px 8px;
   text-align: center;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.my-sr-modal .my-sr-center::-webkit-scrollbar {
+  display: none;
 }
 
 .my-sr-modal .my-sr-center.is-clickable {
   cursor: pointer;
 }
 
-.my-sr-modal .has-examples .my-sr-center {
-  min-height: 140px;
+.my-sr-modal .my-sr-dir-cue {
+  color: var(--text-faint);
+  font-size: 10.5px;
+  font-weight: var(--font-semibold, 600);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  user-select: none;
 }
 
 .my-sr-modal .my-sr-prompt-text,
 .my-sr-modal .my-sr-answer-text {
   width: 100%;
-  max-width: 720px;
+  max-width: 660px;
   font-weight: var(--font-semibold, 600);
   line-height: 1.24;
   overflow-wrap: anywhere;
@@ -429,22 +545,142 @@ body.is-mobile .modal-container.my-sr-overlay .modal-close-button,
 
 .my-sr-modal .my-sr-prompt-text {
   color: var(--color-base-100, var(--text-normal));
-  font-size: 40px;
+  font-size: 36px;
   font-variation-settings: "opsz" 28;
+}
+
+.my-sr-modal .my-sr-prompt-text.is-size-lg {
+  font-size: 26px;
+  line-height: 1.28;
+}
+
+.my-sr-modal .my-sr-prompt-text.is-size-md {
+  font-size: 20px;
+  line-height: 1.36;
+}
+
+.my-sr-modal .my-sr-prompt-text.is-size-sm {
+  font-size: 17px;
+  line-height: 1.44;
+  font-weight: var(--font-semi-medium, 500);
 }
 
 .my-sr-modal .my-sr-answer-text {
   color: var(--color-green, #4aab80);
-  font-size: 32px;
+  font-size: 28px;
   font-variation-settings: "opsz" 26;
 }
 
-.my-sr-modal .my-sr-example-text {
-  max-width: 660px;
-  color: var(--icon-color, var(--text-muted));
+.my-sr-modal .my-sr-answer-text.is-size-lg {
+  font-size: 22px;
+  line-height: 1.3;
+}
+
+.my-sr-modal .my-sr-answer-text.is-size-md {
+  font-size: 18px;
+  line-height: 1.38;
+}
+
+.my-sr-modal .my-sr-answer-text.is-size-sm {
   font-size: 15.5px;
-  line-height: 1.5;
+  line-height: 1.46;
+  font-weight: var(--font-semi-medium, 500);
+}
+
+/* Инлайн-транскрипция прямо под словом */
+.my-sr-modal button.my-sr-inline-ipa {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 28px;
+  padding: 3px 11px;
+  border-radius: 999px;
+  background: var(--background-primary);
+  box-shadow: 0 0 0 0.5px var(--trans-faint-20, var(--background-modifier-border));
+  color: var(--text-muted);
+  white-space: normal;
+}
+
+.my-sr-modal button.my-sr-inline-ipa:hover {
+  background: var(--interactive-hover);
+  color: var(--text-normal);
+}
+
+.my-sr-modal button.my-sr-inline-ipa.is-muted {
+  color: var(--text-faint);
+}
+
+.my-sr-modal .my-sr-ipa-audio-ico,
+.my-sr-modal .my-sr-ipa-audio-ico svg {
+  width: 13px;
+  height: 13px;
+  color: var(--text-faint);
+}
+
+.my-sr-modal .my-sr-ipa-pair {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.my-sr-modal .my-sr-ipa-sep {
+  color: var(--text-faint);
+  opacity: 0.6;
+}
+
+.my-sr-modal .my-sr-ipa-region {
+  color: var(--text-faint);
+  font-size: 10px;
+  font-weight: var(--font-bold, 700);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.my-sr-modal .my-sr-ipa-text,
+.my-sr-modal .my-sr-inline-ipa-val {
+  color: var(--text-normal);
+  font-size: 14.5px;
+  font-weight: var(--font-semi-medium, 500);
+  line-height: 1.3;
+}
+
+.my-sr-modal button.my-sr-inline-ipa.is-muted .my-sr-inline-ipa-val {
+  color: var(--text-faint);
+  font-size: 12.5px;
+}
+
+.my-sr-modal .my-sr-example-text {
+  max-width: 620px;
+  color: var(--icon-color, var(--text-muted));
+  font-size: 14.5px;
+  line-height: 1.48;
   overflow-wrap: anywhere;
+}
+
+.my-sr-modal .my-sr-study-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 620px;
+  padding: 5px 11px;
+  border-radius: var(--radius-s, 8px);
+  background: var(--background-primary);
+  box-shadow: 0 0 0 0.5px var(--trans-faint-20, var(--background-modifier-border));
+  color: var(--icon-color, var(--text-muted));
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.my-sr-modal .my-sr-hint-ico,
+.my-sr-modal .my-sr-hint-ico svg {
+  width: 13.5px;
+  height: 13.5px;
+  color: var(--text-faint);
 }
 
 .my-sr-modal .my-sr-example-flip-row {
@@ -457,20 +693,38 @@ body.is-mobile .modal-container.my-sr-overlay .modal-close-button,
 }
 
 .my-sr-modal .my-sr-divider {
-  width: 100%;
+  width: min(260px, 72%);
   height: 1px;
-  margin: 4px 0;
-  border-radius: var(--radius-l, 18px);
+  margin: 2px 0;
+  border-radius: 999px;
   background: var(--trans-faint-20, var(--background-modifier-border));
+  flex-shrink: 0;
+}
+
+/* 5. Стек контекстных панелей (редактор, примеры, синонимы) */
+.my-sr-modal .my-sr-context-stack {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 auto;
+  gap: 8px;
+  min-width: 0;
+  max-height: 46%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.my-sr-modal .my-sr-context-stack::-webkit-scrollbar {
+  display: none;
 }
 
 /* Инпуты */
 .my-sr-modal input.my-sr-input {
   width: 100%;
   min-width: 0;
-  min-height: 36px;
-  height: 36px;
-  padding: 4px 12px;
+  min-height: 34px;
+  height: 34px;
+  padding: 4px 11px;
   border: none;
   outline: none;
   border-radius: var(--input-radius, var(--radius-s, 8px));
@@ -479,23 +733,23 @@ body.is-mobile .modal-container.my-sr-overlay .modal-close-button,
   box-shadow: var(--shadow-input, 0 0 0 0.5px var(--trans-faint-30, var(--background-modifier-border)));
   color: var(--text-normal);
   font-family: var(--font-interface);
-  font-size: 14.5px;
+  font-size: 13.5px;
   transition: box-shadow var(--anim-duration-fast, 150ms);
 }
 
 .my-sr-modal input.my-sr-input:focus {
-  box-shadow: var(--shadow-input-active, 0 0 0 2.5px var(--interactive-accent));
+  box-shadow: var(--shadow-input-active, 0 0 0 2px var(--interactive-accent));
 }
 
-/* Панель примеров — подблок Уровня 2 */
+/* Компактные панели примеров и синонимов (Уровень 2) */
 .my-sr-modal .my-sr-examples-panel {
   display: flex;
   flex-direction: column;
   flex: 0 0 auto;
   width: 100%;
   min-width: 0;
-  gap: 8px;
-  padding: 12px 14px;
+  gap: 6px;
+  padding: 9px 12px;
   border: none;
   border-radius: var(--radius-sm, 10px);
   -electron-corner-smoothing: var(--corner-smoothing, 60%);
@@ -503,25 +757,83 @@ body.is-mobile .modal-container.my-sr-overlay .modal-close-button,
   box-shadow: var(--shadow-input, 0 0 0 0.5px var(--trans-faint-20, var(--background-modifier-border)));
 }
 
+.my-sr-modal .my-sr-examples-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 .my-sr-modal .my-sr-examples-head {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 4px 8px;
+  justify-content: space-between;
+  gap: 8px;
   min-width: 0;
 }
 
-.my-sr-modal .my-sr-examples-title {
-  flex: 1 1 100px;
-  color: var(--icon-color, var(--text-muted));
-  font-size: 12px;
+.my-sr-modal .my-sr-examples-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.my-sr-modal .my-sr-panel-ico,
+.my-sr-modal .my-sr-panel-ico svg {
+  width: 13px;
+  height: 13px;
+  color: var(--text-faint);
+}
+
+.my-sr-modal .my-sr-panel-sym {
+  color: var(--text-faint);
+  font-size: 13.5px;
   font-weight: var(--font-semibold, 600);
+}
+
+.my-sr-modal .my-sr-examples-title {
+  color: var(--icon-color, var(--text-muted));
+  font-size: 11.5px;
+  font-weight: var(--font-semibold, 600);
+}
+
+.my-sr-modal .my-sr-examples-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
 }
 
 .my-sr-modal .my-sr-examples-position {
   color: var(--text-faint);
-  font-size: 12px;
+  font-size: 11.5px;
   font-variant-numeric: tabular-nums;
+  margin-right: 2px;
+}
+
+.my-sr-modal button.my-sr-mini-action-btn {
+  min-height: 25px;
+  height: 25px;
+  padding-inline: 8px;
+  font-size: 11.5px;
+  gap: 4px;
+}
+
+.my-sr-modal button.my-sr-mini-icon-btn {
+  width: 25px;
+  min-width: 25px;
+  min-height: 25px;
+  height: 25px;
+  padding: 0;
+}
+
+.my-sr-modal button.my-sr-mini-action-btn .my-sr-ico,
+.my-sr-modal button.my-sr-mini-action-btn .my-sr-ico svg,
+.my-sr-modal button.my-sr-mini-icon-btn .my-sr-ico,
+.my-sr-modal button.my-sr-mini-icon-btn .my-sr-ico svg {
+  width: 12.5px;
+  height: 12.5px;
 }
 
 .my-sr-modal .my-sr-example-row {
@@ -534,8 +846,8 @@ body.is-mobile .modal-container.my-sr-overlay .modal-close-button,
   width: 100%;
   min-width: 0;
   color: var(--text-normal);
-  font-size: 15.5px;
-  line-height: 1.55;
+  font-size: 14px;
+  line-height: 1.48;
   overflow-wrap: anywhere;
 }
 
@@ -556,15 +868,15 @@ body.is-mobile .modal-container.my-sr-overlay .modal-close-button,
 .my-sr-modal .my-sr-examples-hint {
   color: var(--text-faint);
   font-size: 12px;
-  line-height: 1.45;
+  line-height: 1.4;
   overflow-wrap: anywhere;
 }
 
-/* Панель синонимов */
+/* Синонимы */
 .my-sr-modal .my-sr-syn-groups {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
 }
 
@@ -577,9 +889,9 @@ body.is-mobile .modal-container.my-sr-overlay .modal-close-button,
 
 .my-sr-modal .my-sr-syn-pos {
   flex: 0 0 auto;
-  min-width: 34px;
+  min-width: 32px;
   color: var(--text-faint);
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: var(--font-semi-medium, 500);
   letter-spacing: 0.02em;
 }
@@ -587,59 +899,22 @@ body.is-mobile .modal-container.my-sr-overlay .modal-close-button,
 .my-sr-modal .my-sr-syn-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 5px;
   min-width: 0;
 }
 
 .my-sr-modal .my-sr-syn-chip {
   display: inline-flex;
   align-items: center;
-  padding: 4px 10px;
+  padding: 3px 9px;
   border-radius: var(--pill-radius, var(--radius-l, 18px));
   -electron-corner-smoothing: var(--corner-smoothing, 60%);
   background: var(--trans-faint-05, var(--background-secondary));
   box-shadow: 0 0 0 0.5px var(--trans-faint-20, var(--background-modifier-border));
   color: var(--text-normal);
-  font-size: 13.5px;
-  font-weight: var(--font-semi-medium, 500);
-  line-height: 1.3;
-}
-
-/* Панель транскрипции (IPA) */
-.my-sr-modal .my-sr-ipa-icon {
   font-size: 12.5px;
-  font-weight: var(--font-semibold, 600);
-  letter-spacing: -0.02em;
-}
-
-.my-sr-modal .my-sr-ipa-list {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 14px;
-  min-width: 0;
-}
-
-.my-sr-modal .my-sr-ipa-item {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 6px;
-  min-width: 0;
-}
-
-.my-sr-modal .my-sr-ipa-region {
-  color: var(--text-faint);
-  font-size: 11px;
-  font-weight: var(--font-semibold, 600);
-  letter-spacing: 0.04em;
-}
-
-.my-sr-modal .my-sr-ipa-text {
-  color: var(--text-normal);
-  font-size: 17px;
   font-weight: var(--font-semi-medium, 500);
-  line-height: 1.35;
-  overflow-wrap: anywhere;
+  line-height: 1.25;
 }
 
 /* Инлайн-редактор карточки */
@@ -647,9 +922,9 @@ body.is-mobile .modal-container.my-sr-overlay .modal-close-button,
   display: flex;
   flex-direction: column;
   flex: 0 0 auto;
-  gap: 8px;
+  gap: 7px;
   min-width: 0;
-  padding: 12px;
+  padding: 10px;
   border: none;
   border-radius: var(--radius-sm, 10px);
   -electron-corner-smoothing: var(--corner-smoothing, 60%);
@@ -674,18 +949,18 @@ body.is-mobile .modal-container.my-sr-overlay .modal-close-button,
 
 .my-sr-modal button.my-sr-tr-trigger-btn,
 .my-sr-modal button.my-sr-norm-btn {
-  min-height: 36px;
-  height: 36px;
+  min-height: 34px;
+  height: 34px;
   border-radius: var(--input-radius, var(--radius-s, 8px));
 }
 
 .my-sr-modal button.my-sr-tr-trigger-btn {
-  padding-inline: 11px;
+  padding-inline: 10px;
 }
 
 .my-sr-modal button.my-sr-norm-btn {
-  width: 36px;
-  min-width: 36px;
+  width: 34px;
+  min-width: 34px;
   padding: 0;
 }
 
@@ -697,20 +972,20 @@ body.is-mobile .modal-container.my-sr-overlay .modal-close-button,
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 15px;
-  height: 15px;
+  width: 14px;
+  height: 14px;
 }
 
 .my-sr-modal .my-sr-tr-btn-icon svg {
-  width: 15px;
-  height: 15px;
+  width: 14px;
+  height: 14px;
 }
 
 .my-sr-modal .my-sr-tr-panel {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 10px;
+  gap: 6px;
+  padding: 8px;
   border-radius: var(--radius-s, 8px);
   -electron-corner-smoothing: var(--corner-smoothing, 60%);
   background: var(--trans-faint-05, var(--background-secondary));
@@ -724,19 +999,19 @@ body.is-mobile .modal-container.my-sr-overlay .modal-close-button,
 .my-sr-modal .my-sr-tr-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 5px;
   min-width: 0;
 }
 
 .my-sr-modal button.my-sr-tr-chip {
   min-width: 0;
-  min-height: 28px;
-  padding: 4px 10px;
+  min-height: 27px;
+  padding: 3px 9px;
   border-radius: var(--pill-radius, var(--radius-l, 18px));
   background: var(--background-primary);
   box-shadow: 0 0 0 0.5px var(--trans-faint-25, var(--background-modifier-border));
   color: var(--text-normal);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: var(--font-semi-medium, 500);
 }
 
@@ -750,27 +1025,15 @@ body.is-mobile .modal-container.my-sr-overlay .modal-close-button,
   box-shadow: var(--glass-base, none), inset 0 0 0 1px var(--color-accent-3, var(--interactive-accent));
 }
 
-body.is-mobile .my-sr-modal button.my-sr-tr-trigger-btn,
-body.is-tablet .my-sr-modal button.my-sr-tr-trigger-btn,
-body.is-mobile .my-sr-modal button.my-sr-norm-btn,
-body.is-tablet .my-sr-modal button.my-sr-norm-btn {
-  min-height: 40px;
-  height: 40px;
+.my-sr-modal .my-sr-edit-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
 }
 
-body.is-mobile .my-sr-modal button.my-sr-norm-btn,
-body.is-tablet .my-sr-modal button.my-sr-norm-btn {
-  width: 40px;
-  min-width: 40px;
-}
-
-body.is-mobile .my-sr-modal button.my-sr-tr-chip,
-body.is-tablet .my-sr-modal button.my-sr-tr-chip {
-  min-height: 36px;
-  padding: 6px 12px;
-}
-
-.my-sr-modal .my-sr-edit-foot,
 .my-sr-modal .my-sr-edit-btns,
 .my-sr-modal .my-sr-done-actions {
   display: flex;
@@ -780,20 +1043,61 @@ body.is-tablet .my-sr-modal button.my-sr-tr-chip {
   min-width: 0;
 }
 
+.my-sr-modal .my-sr-edit-btns {
+  margin-left: auto;
+}
+
 .my-sr-modal .my-sr-edit-foot select {
-  flex: 1 1 160px;
+  flex: 1 1 140px;
 }
 
 .my-sr-modal .my-sr-check-label {
   display: inline-flex;
   align-items: center;
-  min-height: 34px;
+  min-height: 32px;
   gap: 6px;
-  font-size: 13.5px;
+  font-size: 13px;
   color: var(--text-normal);
 }
 
-/* Нижние кнопки ответа и оценки */
+/* 6. Нижний док действий карточки (под большой палец) */
+.my-sr-modal .my-sr-card-dock {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-shrink: 0;
+  padding-top: 8px;
+  border-top: 0.5px solid var(--trans-faint-15, var(--background-modifier-border));
+}
+
+.my-sr-modal button.my-sr-card-tool-btn {
+  min-height: 34px;
+  height: 34px;
+  padding-inline: 12px;
+  border-radius: var(--radius-sm, 10px);
+  font-size: 12.5px;
+}
+
+.my-sr-modal button.my-sr-card-tool-btn.is-icon-only {
+  width: 34px;
+  min-width: 34px;
+  padding: 0;
+}
+
+.my-sr-modal .my-sr-ipa-icon {
+  font-size: 12.5px;
+  font-weight: var(--font-semibold, 600);
+  letter-spacing: -0.02em;
+}
+
+.my-sr-modal .my-sr-syn-icon {
+  font-size: 15px;
+  font-weight: var(--font-semibold, 600);
+  line-height: 1;
+}
+
+/* 7. Нижние кнопки ответа и оценки FSRS */
 .my-sr-modal .my-sr-bottom-controls {
   flex: 0 0 auto;
   min-width: 0;
@@ -820,16 +1124,16 @@ body.is-tablet .my-sr-modal button.my-sr-tr-chip {
 
 .my-sr-modal button.my-sr-flip-btn {
   width: 100%;
-  min-height: 48px;
+  min-height: 46px;
   border-radius: var(--radius-m, 12px);
-  font-size: 16px;
+  font-size: 15px;
   font-weight: var(--font-semibold, 600);
 }
 
 .my-sr-modal .my-sr-grade-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--vl-layout-padding, 8px);
+  gap: 6px;
 }
 
 .my-sr-modal button.my-sr-grade-btn {
@@ -837,18 +1141,18 @@ body.is-tablet .my-sr-modal button.my-sr-tr-chip {
   flex-direction: column;
   width: 100%;
   min-width: 0;
-  min-height: 58px;
-  gap: 4px;
-  padding: 8px 6px;
+  min-height: 54px;
+  gap: 3px;
+  padding: 7px 6px;
   border: none;
   border-radius: var(--radius-m, 12px);
   -electron-corner-smoothing: var(--corner-smoothing, 60%);
   background: var(--trans-faint-05, var(--background-secondary));
   box-shadow:
     var(--glass-base-m, none),
-    inset 0 -2.5px 0 0 color-mix(in oklab, var(--grade-color, var(--color-blue, #599ed6)) 85%, transparent),
+    inset 0 -2px 0 0 color-mix(in oklab, var(--grade-color, var(--color-blue, #599ed6)) 85%, transparent),
     0 0 0 0.5px var(--trans-faint-25, var(--background-modifier-border));
-  white-space: normal;
+  white-space: nowrap;
 }
 
 .my-sr-modal button.my-sr-grade-btn:hover:not(:disabled) {
@@ -860,26 +1164,29 @@ body.is-tablet .my-sr-modal button.my-sr-tr-chip {
   align-items: center;
   gap: 5px;
   color: var(--color-base-100, var(--text-normal));
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: var(--font-semibold, 600);
 }
 
 .my-sr-modal .my-sr-grade-key {
-  padding: 2px 5px;
-  border-radius: var(--radius-xs, 6px);
+  padding: 1.5px 5px;
+  border-radius: var(--radius-xs, 5px);
   background: var(--background-primary);
   box-shadow: 0 0 0 0.5px var(--trans-faint-20, var(--background-modifier-border));
   color: var(--grade-color, var(--text-muted));
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: var(--font-bold, 700);
   font-variant-numeric: tabular-nums;
 }
 
 .my-sr-modal .my-sr-grade-sub {
   color: var(--icon-color, var(--text-muted));
-  font-size: 12px;
+  font-size: 11.5px;
   font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
 }
 
 /* Экран завершения */
@@ -889,41 +1196,60 @@ body.is-tablet .my-sr-modal button.my-sr-tr-chip {
   flex: 1 0 auto;
   align-items: center;
   justify-content: center;
-  min-height: 180px;
-  gap: 12px;
-  padding: 20px 8px;
+  min-height: 160px;
+  gap: 10px;
+  padding: 18px 8px;
   text-align: center;
 }
 
-.my-sr-modal .my-sr-done-title {
+.my-sr-modal .my-sr-done-icon-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--color-green, #4aab80) 14%, var(--background-primary));
   color: var(--color-green, #4aab80);
-  font-size: 22px;
+}
+
+.my-sr-modal .my-sr-done-ico,
+.my-sr-modal .my-sr-done-ico svg {
+  width: 22px;
+  height: 22px;
+}
+
+.my-sr-modal .my-sr-done-title {
+  color: var(--color-base-100, var(--text-normal));
+  font-size: 20px;
   font-weight: var(--font-semibold, 600);
   font-variation-settings: "opsz" 24;
 }
 
 .my-sr-modal .my-sr-done-sub {
   color: var(--icon-color, var(--text-muted));
-  font-size: 14px;
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
 }
 
 .my-sr-modal .my-sr-done-actions {
   justify-content: center;
+  margin-top: 4px;
 }
 
 /* Контент учебных карточек (Markdown / формулы / изображения) */
 .my-sr-side-content {
   width: 100%;
   max-width: 100%;
-  font-weight: var(--font-semibold, 600);
-  line-height: 1.35;
+  font-weight: inherit;
+  line-height: inherit;
   overflow-wrap: anywhere;
 }
 
 .my-sr-side-content img {
   display: inline-block;
   max-width: 100%;
-  max-height: 55vh;
+  max-height: 48vh;
   border-radius: var(--radius-s, 8px);
   object-fit: contain;
   vertical-align: middle;
@@ -938,7 +1264,7 @@ body.is-tablet .my-sr-modal button.my-sr-tr-chip {
 .my-sr-side-content .math,
 .my-sr-side-content mjx-container {
   max-width: 100%;
-  font-size: 0.9em;
+  font-size: 0.92em;
 }
 
 .my-sr-side-content mjx-container[display="true"] {
@@ -960,7 +1286,7 @@ body.is-tablet .my-sr-modal button.my-sr-tr-chip {
   background: var(--trans-faint-05, var(--background-secondary));
   box-shadow: 0 0 0 0.5px var(--trans-faint-25, var(--background-modifier-border));
   color: var(--text-muted);
-  font-size: 0.55em;
+  font-size: 0.65em;
   font-weight: var(--font-semi-medium, 500);
   overflow-wrap: anywhere;
 }
@@ -990,31 +1316,73 @@ body.is-tablet .my-sr-modal button.my-sr-tr-chip {
 }
 
 /* ========================================================= */
-/* АДАПТАЦИЯ ПОД IPADOS / TOUCH                              */
+/* АДАПТАЦИЯ ПОД ТЕЛЕФОН И IPADOS (TOUCH-FIRST)              */
 /* ========================================================= */
-
-body.is-mobile .my-sr-modal button,
-body.is-tablet .my-sr-modal button {
-  min-height: 40px;
-  min-width: 40px;
-}
 
 body.is-mobile .my-sr-modal select.dropdown,
 body.is-tablet .my-sr-modal select.dropdown,
 body.is-mobile .my-sr-modal input.my-sr-input,
 body.is-tablet .my-sr-modal input.my-sr-input {
+  min-height: 36px;
+  height: 36px;
+}
+
+body.is-mobile .my-sr-modal button.my-sr-top-btn,
+body.is-tablet .my-sr-modal button.my-sr-top-btn {
+  height: 38px;
+  min-height: 38px;
+}
+
+body.is-mobile .my-sr-modal button.my-sr-close-btn,
+body.is-tablet .my-sr-modal button.my-sr-close-btn {
+  width: 38px;
+  min-width: 38px;
+}
+
+body.is-mobile .my-sr-modal button.my-sr-card-tool-btn,
+body.is-tablet .my-sr-modal button.my-sr-card-tool-btn {
   min-height: 40px;
   height: 40px;
 }
 
-body.is-mobile .my-sr-modal .my-sr-pill-clickable,
-body.is-tablet .my-sr-modal .my-sr-pill-clickable {
+body.is-mobile .my-sr-modal button.my-sr-tr-trigger-btn,
+body.is-tablet .my-sr-modal button.my-sr-tr-trigger-btn,
+body.is-mobile .my-sr-modal button.my-sr-norm-btn,
+body.is-tablet .my-sr-modal button.my-sr-norm-btn {
   min-height: 38px;
+  height: 38px;
+}
+
+body.is-mobile .my-sr-modal button.my-sr-norm-btn,
+body.is-tablet .my-sr-modal button.my-sr-norm-btn {
+  width: 38px;
+  min-width: 38px;
+}
+
+body.is-mobile .my-sr-modal button.my-sr-tr-chip,
+body.is-tablet .my-sr-modal button.my-sr-tr-chip {
+  min-height: 34px;
+  padding: 5px 11px;
+}
+
+body.is-mobile .my-sr-modal button.my-sr-mini-action-btn,
+body.is-tablet .my-sr-modal button.my-sr-mini-action-btn {
+  min-height: 32px;
+  height: 32px;
+  padding-inline: 10px;
+}
+
+body.is-mobile .my-sr-modal button.my-sr-mini-icon-btn,
+body.is-tablet .my-sr-modal button.my-sr-mini-icon-btn {
+  width: 32px;
+  min-width: 32px;
+  min-height: 32px;
+  height: 32px;
 }
 
 body.is-mobile .my-sr-modal button.my-sr-flip-btn,
 body.is-tablet .my-sr-modal button.my-sr-flip-btn {
-  min-height: 52px;
+  min-height: 50px;
 }
 
 @media (max-width: 640px) {
@@ -1052,10 +1420,10 @@ body.is-tablet .my-sr-modal button.my-sr-flip-btn {
     margin: 0 !important;
     border: 0 !important;
     border-radius: 0 !important;
-    padding: calc(max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px), 12px) + 4px)
-      calc(max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px)) + 12px)
-      calc(max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px)) + 10px)
-      calc(max(env(safe-area-inset-left, 0px), var(--safe-area-inset-left, 0px)) + 12px) !important;
+    padding: calc(max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px), 10px) + 4px)
+      calc(max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px)) + 10px)
+      calc(max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px)) + 8px)
+      calc(max(env(safe-area-inset-left, 0px), var(--safe-area-inset-left, 0px)) + 10px) !important;
   }
 
   body.is-phone.is-mobile .modal-container.my-sr-overlay .modal.my-sr-modal-container::before,
@@ -1072,135 +1440,145 @@ body.is-tablet .my-sr-modal button.my-sr-flip-btn {
   body.is-phone .modal.my-sr-modal-container .modal-content.my-sr-modal,
   body.is-mobile .modal.my-sr-modal-container .modal-content.my-sr-modal,
   .modal.my-sr-modal-container .modal-content.my-sr-modal {
-    gap: 10px;
+    gap: 8px;
     margin: 0 !important;
-    padding: 0 !important;
-  }
-
-  .my-sr-modal .my-sr-scope-bar {
-    margin-right: 0;
+    padding: 1px !important;
   }
 
   .my-sr-modal button.my-sr-scope-tab {
-    min-height: 34px;
-  }
-
-  .my-sr-modal .my-sr-toolbar {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 8px;
+    min-height: 32px;
+    height: 32px;
+    font-size: 12.5px;
+    padding: 0 8px;
   }
 
   .my-sr-modal .my-sr-selects {
-    display: grid;
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-    flex: 0 0 auto;
-    width: 100%;
-    gap: 8px;
+    gap: 5px;
   }
 
-  .my-sr-modal .my-sr-selects select {
-    width: 100%;
-    font-size: 13px;
-  }
-
-  .my-sr-modal .my-sr-selects select:first-child:nth-last-child(3) {
-    grid-column: 1 / -1;
+  .my-sr-modal select.dropdown {
+    min-height: 34px;
+    height: 34px;
+    padding-inline: 8px 20px;
+    font-size: 12px;
   }
 
   .my-sr-modal .my-sr-flashcard {
-    gap: 10px;
-    padding: 12px;
+    gap: 8px;
+    padding: 10px 11px;
   }
 
-  .my-sr-modal .my-sr-flashcard-top {
+  .my-sr-modal .my-sr-stat-lbl .is-full {
+    display: none;
+  }
+
+  .my-sr-modal .my-sr-stat-lbl .is-short {
+    display: inline;
+  }
+
+  .my-sr-modal .my-sr-pill {
+    max-width: 145px;
+    padding: 0 8px;
+    font-size: 11px;
+  }
+
+  .my-sr-modal .my-sr-hud-stats {
+    padding: 3px 8px;
+    font-size: 11px;
+    gap: 4px;
+  }
+
+  .my-sr-modal .my-sr-center {
+    min-height: 96px;
+    padding: 10px 4px;
     gap: 8px;
   }
 
-  .my-sr-modal .my-sr-counter-rect {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 2px;
-    min-height: 48px;
-    padding: 6px 6px;
-    border-radius: var(--radius-s, 8px);
-    text-align: center;
+  .my-sr-modal .my-sr-prompt-text {
+    font-size: 31px;
   }
 
-  .my-sr-modal .my-sr-counter-label {
-    font-size: 11px;
-    line-height: 1.2;
-    white-space: nowrap;
+  .my-sr-modal .my-sr-prompt-text.is-size-lg {
+    font-size: 22.5px;
   }
 
-  .my-sr-modal .my-sr-counter-val {
-    font-size: 17px;
-    line-height: 1.15;
+  .my-sr-modal .my-sr-prompt-text.is-size-md {
+    font-size: 18px;
   }
 
-  .my-sr-modal .my-sr-meta-left {
-    gap: 6px;
+  .my-sr-modal .my-sr-prompt-text.is-size-sm {
+    font-size: 15.5px;
   }
 
-  .my-sr-modal .my-sr-meta-right {
-    flex-wrap: nowrap;
-    justify-content: center;
-    gap: clamp(8px, 3.5vw, 14px);
-    padding-top: 2px;
+  .my-sr-modal .my-sr-answer-text {
+    font-size: 24.5px;
   }
 
-  .my-sr-modal .my-sr-meta-left .my-sr-pill {
-    padding: 5px 9px;
+  .my-sr-modal .my-sr-answer-text.is-size-lg {
+    font-size: 19.5px;
+  }
+
+  .my-sr-modal .my-sr-answer-text.is-size-md {
+    font-size: 16.5px;
+  }
+
+  .my-sr-modal .my-sr-answer-text.is-size-sm {
+    font-size: 14.5px;
+  }
+
+  /* Удобный одноручный док внизу карточки: равные крупные кнопки во всю ширину */
+  .my-sr-modal .my-sr-card-dock {
+    gap: 5px;
+    padding-top: 6px;
   }
 
   body.is-mobile .my-sr-modal button.my-sr-card-tool-btn,
   body.is-tablet .my-sr-modal button.my-sr-card-tool-btn,
   .my-sr-modal button.my-sr-card-tool-btn {
-    width: 44px;
-    height: 44px;
-    min-width: 44px;
-    min-height: 44px;
-    padding: 0;
-    border-radius: 999px;
-    font-size: 18px;
+    flex: 1 1 0;
+    min-width: 0;
+    height: 40px;
+    min-height: 40px;
+    padding-inline: 6px;
+    border-radius: var(--radius-sm, 10px);
+  }
+
+  .my-sr-modal button.my-sr-card-tool-btn.is-icon-only {
+    flex: 0 0 42px;
+    width: 42px;
+    min-width: 42px;
+  }
+
+  /* На телефоне в английском (5 кнопок) показываем только чистые иконки, а в Учёбе (3 кнопки) сохраняем короткие подписи */
+  .my-sr-modal .my-sr-card-dock:has(> :nth-child(5)) .my-sr-btn-label {
+    display: none;
+  }
+
+  .my-sr-modal .my-sr-card-dock:has(> :nth-child(5)) button.my-sr-card-tool-btn.is-icon-only {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
   }
 
   .my-sr-modal .my-sr-card-tool-btn .my-sr-ipa-icon {
     font-size: 14px;
   }
 
-  .my-sr-modal .my-sr-card-tool-btn .my-sr-btn-label {
-    display: none;
+  .my-sr-modal .my-sr-card-tool-btn .my-sr-syn-icon {
+    font-size: 17px;
   }
 
-  .my-sr-modal .my-sr-center {
-    min-height: 160px;
-    padding: 18px 4px;
-    gap: 12px;
-  }
-
-  .my-sr-modal .has-examples .my-sr-center {
-    min-height: 120px;
-    padding-block: 12px;
-  }
-
-  .my-sr-modal .my-sr-prompt-text {
-    font-size: 36px;
-  }
-
-  .my-sr-modal .my-sr-answer-text {
-    font-size: 29px;
+  .my-sr-modal .my-sr-grade-grid {
+    gap: 5px;
   }
 
   .my-sr-modal .my-sr-grade-title {
-    font-size: 13px;
+    font-size: 12.5px;
   }
 
   .my-sr-modal button.my-sr-grade-btn {
-    min-height: 52px;
-    gap: 3px;
+    min-height: 50px;
+    gap: 2px;
     padding: 6px 4px;
     border-radius: var(--radius-sm, 10px);
   }
@@ -1209,14 +1587,18 @@ body.is-tablet .my-sr-modal button.my-sr-flip-btn {
     display: none;
   }
 
+  .my-sr-modal .my-sr-grade-sub {
+    font-size: 11px;
+  }
+
   .my-sr-side-content img {
-    max-height: 55dvh;
+    max-height: 46dvh;
   }
 }
 
 @media (max-width: 359px) {
   .my-sr-modal button.my-sr-scope-tab {
-    font-size: 12px;
+    font-size: 11.5px;
   }
 
   .my-sr-modal .my-sr-grade-grid {
