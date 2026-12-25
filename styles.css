@@ -211,6 +211,20 @@ body.is-mobile .modal-container.my-sr-overlay .modal-close-button,
   padding: 0;
 }
 
+@media (max-width: 560px) {
+  .my-sr-modal .my-sr-top-chrome {
+    flex-wrap: wrap;
+  }
+
+  .my-sr-modal .my-sr-scope-bar {
+    flex: 1 1 200px;
+  }
+
+  .my-sr-modal .my-sr-top-actions {
+    margin-left: auto;
+  }
+}
+
 /* 2. Однострочная компактная панель фильтров */
 .my-sr-modal .my-sr-toolbar {
   display: flex;
